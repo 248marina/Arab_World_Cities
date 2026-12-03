@@ -1,0 +1,29 @@
+paths:
+  raw: data/raw
+  raw_weather: data/raw/weather
+  interim: data/interim
+  manifest: data/raw/MANIFEST.csv
+  log: logs/pipeline.log
+
+geonames:
+  url: https://download.geonames.org/export/dump/cities15000.zip
+  member: cities15000.txt
+  # Arab League member states (ISO-3166 alpha-2)
+  arab_league: [DZ, BH, KM, DJ, EG, IQ, JO, KW, LB, LY, MR, MA, OM, PS, QA, SA, SO, SD, SY, TN, AE, YE]
+  # Team twist: the instructor gives you the countries / city count
+  countries: null        # null = all Arab League countries, or e.g. [EG, SA, MA]
+  max_cities: 40         # largest cities by population (keeps API calls small)
+
+weather:
+  url: https://archive-api.open-meteo.com/v1/archive
+  start_date: "2024-01-01"
+  end_date: "2024-12-31"          # exactly one year
+  daily: [temperature_2m_max, temperature_2m_min, temperature_2m_mean, precipitation_sum]
+  timezone: auto                  # daily dates in each city's local time zone
+
+http:
+  timeout_s: 30
+  max_retries: 5
+  backoff_base_s: 2               # waits 2, 4, 8, 16, 32 s
+  pause_between_requests_s: 1
+  user_agent: "DataWranglingCourse/1.0 (contact: team_XX@university.edu)"

@@ -1,0 +1,4 @@
+2026-12-02 23:57:32,698 | INFO | Downloading https://download.geonames.org/export/dump/cities15000.zip
+2026-12-02 23:57:50,597 | INFO | GeoNames: 34256 raw rows -> 1620 rows in 22 Arab League countries
+2026-12-02 23:57:50,670 | INFO | Manifest check: 1 files, 0 hash mismatches
+2026-12-02 23:57:52,329 | INFO | Wrote G:\team_XX_arab_cities\team_XX_arab_cities\reports\data_quality_report.md

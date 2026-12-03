@@ -1,0 +1,2 @@
+file,source_url,retrieved_at_utc,sha256,rows,notes
+data\raw\cities15000_20261202.zip,https://download.geonames.org/export/dump/cities15000.zip,2026-12-02T23:57:49Z,5603948370fac70d775f116301f5eae1d83c1e67ad4b43e98db77b7e2a55d2bb,34256,"GeoNames cities with population > 15000, no header"
