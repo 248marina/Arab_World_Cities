@@ -1,4 +1,4 @@
-# Data Quality Report - Project 13 (generated 2026-12-02)
+# Data Quality Report - Project 13 (generated 2026-12-03)
 
 Profiling of the raw data **before any cleaning**. Every number comes from the code (`src/profiling.py`).
 
@@ -75,6 +75,15 @@ Empty text counts as missing. Population `0` is **not** counted here: it is repo
 | same asciiname + country | 2 |
 | same coordinates (3 decimals), different id | 0 |
 
+Rows that share the same name and country. Review them: two different cities with the same name, or one city twice?
+
+| geonameid | name | country_code | admin1_code | population | latitude | longitude |
+|---|---|---|---|---|---|---|
+| 415561 | Badr | EG | 11 | 32940 | 30.136 | 31.715 |
+| 421600 | Badr | EG | 03 | 28091 | 30.575 | 30.71111 |
+| 110059 | Al ‘Aqīq | SA | 02 | 19269 | 20.65 | 41.41667 |
+| 110060 | Al ‘Aqīq | SA | 02 | 19269 | 20.27358 | 41.66434 |
+
 ## 6. Ranges and suspicious values
 
 | check | value |
@@ -87,6 +96,7 @@ Empty text counts as missing. Population `0` is **not** counted here: it is repo
 | elevation missing | 1595 |
 | elevation min / max (m) | 0.0 / 2800.0 |
 | dem min / max (m) | -9999 / 2626 |
+| dem = -9999 (no-data code) | 2 |
 | latitude outside -90..90 | 0 |
 | longitude outside -180..180 | 0 |
 | outside Arab-world box (flag only) | 0 |
@@ -99,4 +109,6 @@ _No weather files downloaded yet._
 
 ## 8. Findings handed to the cleaning lead
 
-- 1595 cities have no elevation: use `dem` as a fallback or leave missing, and document it.
+- 1595 cities have no elevation: use `dem` as a fallback (after fixing its -9999 values, see next point) or leave it missing, and document it.
+- 2 cities have dem = -9999. This is a 'no data' code, not a real height: convert it to missing before any use.
+- 4 rows share the same name and country (listed in section 5): compare their coordinates and population to decide if they are duplicates.

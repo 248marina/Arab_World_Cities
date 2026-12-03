@@ -76,7 +76,8 @@ def encoding_check(zip_path, member):
 # --------------------------------------------------------------- 3) profiling
 def missing_share(df):
     """Percent missing per column. Empty text counts as missing."""
-    blank = df.replace(r"^\s*$", np.nan, regex=True)
+    empty_text = df.astype(str).apply(lambda c: c.str.strip() == "")
+    blank = df.mask(empty_text)
     return (blank.isna().mean() * 100).round(2).sort_values(ascending=False)
 
 
@@ -93,6 +94,14 @@ def duplicates_summary(df):
     }
 
 
+def same_name_rows(df):
+    """The actual rows behind 'same asciiname + country', so people can review them."""
+    key = df["asciiname"].str.lower().str.strip()
+    dup = df.assign(_k=key).duplicated(["_k", "country_code"], keep=False)
+    cols = ["geonameid", "name", "country_code", "admin1_code", "population", "latitude", "longitude"]
+    return df.loc[dup, cols].sort_values(["country_code", "name"])
+
+
 def ranges_summary(df):
     pop = df["population"]
     out_box = ~df["latitude"].between(LAT_MIN, LAT_MAX) | ~df["longitude"].between(LON_MIN, LON_MAX)
@@ -105,6 +114,7 @@ def ranges_summary(df):
         "elevation missing": int(df["elevation"].isna().sum()),
         "elevation min / max (m)": f"{df['elevation'].min()} / {df['elevation'].max()}",
         "dem min / max (m)": f"{df['dem'].min()} / {df['dem'].max()}",
+        "dem = -9999 (no-data code)": int((df["dem"] == -9999).sum()),
         "latitude outside -90..90": int((~df['latitude'].between(-90, 90)).sum()),
         "longitude outside -180..180": int((~df['longitude'].between(-180, 180)).sum()),
         "outside Arab-world box (flag only)": int(out_box.sum()),
@@ -158,7 +168,7 @@ def make_figures(df, miss, fig_dir):
 
 
 # ------------------------------------------------------------------ 5) report
-def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather):
+def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather, same_names):
     n = len(df)
     L = [f"# Data Quality Report - Project 13 (generated {date.today()})", "",
          "Profiling of the raw data **before any cleaning**. Every number comes from the code "
@@ -189,6 +199,9 @@ def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather):
           "![Missing before cleaning](figures/fig01_missing_before_cleaning.png)", ""]
 
     L += ["## 5. Duplicates", "", md_table(pd.DataFrame(list(dups.items()), columns=["check", "rows"])), ""]
+    if len(same_names):
+        L += ["Rows that share the same name and country. Review them: two different cities "
+              "with the same name, or one city twice?", "", md_table(same_names), ""]
 
     L += ["## 6. Ranges and suspicious values", "",
           md_table(pd.DataFrame(list(rng.items()), columns=["check", "value"])), "",
@@ -209,7 +222,14 @@ def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather):
     if rng["population = 0 (unknown)"]:
         notes.append(f"{rng['population = 0 (unknown)']} cities have population 0: treat as missing (project rule).")
     if rng["elevation missing"]:
-        notes.append(f"{rng['elevation missing']} cities have no elevation: use `dem` as a fallback or leave missing, and document it.")
+        notes.append(f"{rng['elevation missing']} cities have no elevation: use `dem` as a fallback "
+                     "(after fixing its -9999 values, see next point) or leave it missing, and document it.")
+    if rng["dem = -9999 (no-data code)"]:
+        notes.append(f"{rng['dem = -9999 (no-data code)']} cities have dem = -9999. This is a 'no data' code, "
+                     "not a real height: convert it to missing before any use.")
+    if len(same_names):
+        notes.append(f"{len(same_names)} rows share the same name and country (listed in section 5): "
+                     "compare their coordinates and population to decide if they are duplicates.")
     if dups["repeated geonameid"] or dups["fully identical rows"]:
         notes.append("Duplicate ids or rows exist: remove them and save them in `data/rejected/`.")
     if rng["outside Arab-world box (flag only)"]:
@@ -236,7 +256,8 @@ def run(config_path=None):
 
     make_figures(df, miss, ROOT / "reports" / "figures")
     report = build_report(cfg, check, enc, enc["lines"], df, miss,
-                          duplicates_summary(df), ranges_summary(df), weather_profile(cfg))
+                          duplicates_summary(df), ranges_summary(df), weather_profile(cfg),
+                          same_name_rows(df))
     out = ROOT / "reports" / "data_quality_report.md"
     out.write_text(report, encoding="utf-8")
     logging.info("Wrote %s", out)
