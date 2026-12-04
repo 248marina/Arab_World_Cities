@@ -2,3 +2,88 @@
 2026-12-02 23:57:50,597 | INFO | GeoNames: 34256 raw rows -> 1620 rows in 22 Arab League countries
 2026-12-02 23:57:50,670 | INFO | Manifest check: 1 files, 0 hash mismatches
 2026-12-02 23:57:52,329 | INFO | Wrote G:\team_XX_arab_cities\team_XX_arab_cities\reports\data_quality_report.md
+2026-12-04 17:59:01,774 | INFO | Using existing raw snapshot cities15000_20261202.zip (offline mode)
+2026-12-04 17:59:02,274 | INFO | GeoNames: 34256 raw rows -> 1620 rows in 22 Arab League countries
+2026-12-04 17:59:02,291 | INFO | Selected 40 cities (hand-off table for the API lead)
+2026-12-04 23:00:18,290 | INFO | Saved openmeteo_360630_2024.json (366 days)
+2026-12-04 23:00:19,833 | INFO | Saved openmeteo_98182_2024.json (366 days)
+2026-12-04 23:00:21,362 | INFO | Saved openmeteo_361058_2024.json (366 days)
+2026-12-04 23:00:22,929 | INFO | Saved openmeteo_105343_2024.json (366 days)
+2026-12-04 23:00:24,434 | INFO | Saved openmeteo_360995_2024.json (366 days)
+2026-12-04 23:00:25,942 | INFO | Saved openmeteo_108410_2024.json (366 days)
+2026-12-04 23:00:27,460 | INFO | Saved openmeteo_292223_2024.json (366 days)
+2026-12-04 23:00:28,980 | INFO | Saved openmeteo_2553604_2024.json (366 days)
+2026-12-04 23:00:30,519 | INFO | Saved openmeteo_53654_2024.json (366 days)
+2026-12-04 23:00:32,036 | INFO | Saved openmeteo_2507480_2024.json (366 days)
+2026-12-04 23:00:33,554 | INFO | Saved openmeteo_170063_2024.json (366 days)
+2026-12-04 23:00:35,072 | INFO | Saved openmeteo_99071_2024.json (366 days)
+2026-12-04 23:00:36,693 | INFO | Saved openmeteo_379252_2024.json (366 days)
+2026-12-04 23:00:38,424 | INFO | Saved openmeteo_71137_2024.json (366 days)
+2026-12-04 23:00:40,141 | INFO | Saved openmeteo_276781_2024.json (366 days)
+2026-12-04 23:00:41,805 | INFO | Saved openmeteo_365137_2024.json (366 days)
+2026-12-04 23:00:43,314 | INFO | Saved openmeteo_292968_2024.json (366 days)
+2026-12-04 23:00:44,824 | INFO | Saved openmeteo_292672_2024.json (366 days)
+2026-12-04 23:00:46,348 | INFO | Saved openmeteo_99072_2024.json (366 days)
+2026-12-04 23:00:47,862 | INFO | Saved openmeteo_2538475_2024.json (366 days)
+2026-12-04 23:00:49,375 | INFO | Saved openmeteo_95446_2024.json (366 days)
+2026-12-04 23:00:50,897 | INFO | Saved openmeteo_104515_2024.json (366 days)
+2026-12-04 23:00:52,420 | INFO | Saved openmeteo_170654_2024.json (366 days)
+2026-12-04 23:00:53,937 | INFO | Saved openmeteo_99532_2024.json (366 days)
+2026-12-04 23:00:55,457 | INFO | Saved openmeteo_2210247_2024.json (366 days)
+2026-12-04 23:00:56,986 | INFO | Saved openmeteo_109223_2024.json (366 days)
+2026-12-04 23:00:58,511 | INFO | Saved openmeteo_250441_2024.json (366 days)
+2026-12-04 23:01:00,060 | INFO | Saved openmeteo_110336_2024.json (366 days)
+2026-12-04 23:01:01,591 | INFO | Saved openmeteo_268743_2024.json (366 days)
+2026-12-04 23:01:03,127 | INFO | Saved openmeteo_349076_2024.json (366 days)
+2026-12-04 23:01:04,634 | INFO | Saved openmeteo_94824_2024.json (366 days)
+2026-12-04 23:01:06,194 | INFO | Saved openmeteo_7802746_2024.json (366 days)
+2026-12-04 23:01:07,707 | INFO | Saved openmeteo_2548885_2024.json (366 days)
+2026-12-04 23:01:09,282 | INFO | Saved openmeteo_2377450_2024.json (366 days)
+2026-12-04 23:01:10,817 | INFO | Saved openmeteo_415189_2024.json (366 days)
+2026-12-04 23:01:12,345 | INFO | Saved openmeteo_2530335_2024.json (366 days)
+2026-12-04 23:01:13,959 | INFO | Saved openmeteo_94787_2024.json (366 days)
+2026-12-04 23:01:15,485 | INFO | Saved openmeteo_379251_2024.json (366 days)
+2026-12-04 23:01:17,013 | INFO | Saved openmeteo_2542997_2024.json (366 days)
+2026-12-04 23:01:18,533 | INFO | Saved openmeteo_2537763_2024.json (366 days)
+2026-12-04 23:01:19,533 | INFO | Weather done: 40 ok, 0 failed []
+2026-12-04 23:08:45,970 | INFO | Cached: openmeteo_360630_2024.json
+2026-12-04 23:08:45,971 | INFO | Cached: openmeteo_98182_2024.json
+2026-12-04 23:08:45,971 | INFO | Cached: openmeteo_361058_2024.json
+2026-12-04 23:08:45,971 | INFO | Cached: openmeteo_105343_2024.json
+2026-12-04 23:08:45,972 | INFO | Cached: openmeteo_360995_2024.json
+2026-12-04 23:08:45,972 | INFO | Cached: openmeteo_108410_2024.json
+2026-12-04 23:08:45,972 | INFO | Cached: openmeteo_292223_2024.json
+2026-12-04 23:08:45,973 | INFO | Cached: openmeteo_2553604_2024.json
+2026-12-04 23:08:45,973 | INFO | Cached: openmeteo_53654_2024.json
+2026-12-04 23:08:45,973 | INFO | Cached: openmeteo_2507480_2024.json
+2026-12-04 23:08:45,974 | INFO | Cached: openmeteo_170063_2024.json
+2026-12-04 23:08:45,974 | INFO | Cached: openmeteo_99071_2024.json
+2026-12-04 23:08:45,974 | INFO | Cached: openmeteo_379252_2024.json
+2026-12-04 23:08:45,974 | INFO | Cached: openmeteo_71137_2024.json
+2026-12-04 23:08:45,974 | INFO | Cached: openmeteo_276781_2024.json
+2026-12-04 23:08:45,975 | INFO | Cached: openmeteo_365137_2024.json
+2026-12-04 23:08:45,975 | INFO | Cached: openmeteo_292968_2024.json
+2026-12-04 23:08:45,975 | INFO | Cached: openmeteo_292672_2024.json
+2026-12-04 23:08:45,975 | INFO | Cached: openmeteo_99072_2024.json
+2026-12-04 23:08:45,975 | INFO | Cached: openmeteo_2538475_2024.json
+2026-12-04 23:08:45,976 | INFO | Cached: openmeteo_95446_2024.json
+2026-12-04 23:08:45,976 | INFO | Cached: openmeteo_104515_2024.json
+2026-12-04 23:08:45,976 | INFO | Cached: openmeteo_170654_2024.json
+2026-12-04 23:08:45,976 | INFO | Cached: openmeteo_99532_2024.json
+2026-12-04 23:08:45,977 | INFO | Cached: openmeteo_2210247_2024.json
+2026-12-04 23:08:45,977 | INFO | Cached: openmeteo_109223_2024.json
+2026-12-04 23:08:45,978 | INFO | Cached: openmeteo_250441_2024.json
+2026-12-04 23:08:45,978 | INFO | Cached: openmeteo_110336_2024.json
+2026-12-04 23:08:45,978 | INFO | Cached: openmeteo_268743_2024.json
+2026-12-04 23:08:45,979 | INFO | Cached: openmeteo_349076_2024.json
+2026-12-04 23:08:45,979 | INFO | Cached: openmeteo_94824_2024.json
+2026-12-04 23:08:45,979 | INFO | Cached: openmeteo_7802746_2024.json
+2026-12-04 23:08:45,979 | INFO | Cached: openmeteo_2548885_2024.json
+2026-12-04 23:08:45,980 | INFO | Cached: openmeteo_2377450_2024.json
+2026-12-04 23:08:45,980 | INFO | Cached: openmeteo_415189_2024.json
+2026-12-04 23:08:45,980 | INFO | Cached: openmeteo_2530335_2024.json
+2026-12-04 23:08:45,980 | INFO | Cached: openmeteo_94787_2024.json
+2026-12-04 23:08:45,981 | INFO | Cached: openmeteo_379251_2024.json
+2026-12-04 23:08:45,981 | INFO | Cached: openmeteo_2542997_2024.json
+2026-12-04 23:08:45,981 | INFO | Cached: openmeteo_2537763_2024.json
+2026-12-04 23:08:45,981 | INFO | Weather done: 40 ok, 0 failed []
