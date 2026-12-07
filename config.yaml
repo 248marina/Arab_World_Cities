@@ -26,4 +26,9 @@ http:
   max_retries: 5
   backoff_base_s: 2               # waits 2, 4, 8, 16, 32 s
   pause_between_requests_s: 1
-  user_agent: "DataWranglingCourse/1.0 (contact: team_XX@university.edu)"
+  user_agent: "DataWranglingCourse/1.0 (contact: alimotassem2018@gmail.com)"
+
+wikipedia:
+  url: https://en.wikipedia.org/wiki/List_of_largest_cities_in_the_Arab_world
+  raw_name: wikipedia_arab_cities      # the scraper adds _YYYY-MM-DD.html
+  source_name: wikipedia

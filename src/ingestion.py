@@ -68,10 +68,10 @@ def add_to_manifest(cfg, file_path, source_url, rows, notes=""):
     """Shared with the other team members: they call this after saving a raw file."""
     manifest = ROOT / cfg["paths"]["manifest"]
     manifest.parent.mkdir(parents=True, exist_ok=True)
-    rel = str(Path(file_path).relative_to(ROOT))
+    rel = Path(file_path).relative_to(ROOT).as_posix()
     if manifest.exists():  # do not register the same file twice
         with open(manifest, encoding="utf-8") as f:
-            if any(r["file"] == rel for r in csv.DictReader(f)):
+            if any(r["file"].replace("\\", "/") == rel for r in csv.DictReader(f)):
                 return
     new = not manifest.exists()
     with open(manifest, "a", newline="", encoding="utf-8") as f:
