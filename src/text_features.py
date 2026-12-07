@@ -1,17 +1,3 @@
-"""Text and pattern features (Role 3: scraping and text lead).
-
-Pure functions, no file or network access, so they are easy to test and to re-run
-from saved data. Used by parse_wikipedia.py and available to the cleaning stage
-(fuzzy matching of city names between Wikipedia and GeoNames).
-
-Contents
-  * parse_population()   - split a scraped population cell into number / year / footnotes / scope
-  * normalize_arabic()   - Arabic text normalization (diacritics, tatweel, alef/yaa forms, digits)
-  * normalize_name()     - Latin-script city name normalization
-  * name_key()           - normalize_name() + removal of Arabic transliteration articles (al-, el-)
-  * split_alternate_names(), pick_arabic_name() - GeoNames "alternatenames" cell helpers
-  * find_keywords()      - tag a text with keyword categories (English + Arabic)
-"""
 from __future__ import annotations
 
 import re
@@ -62,7 +48,7 @@ KEYWORDS: dict[str, list[str]] = {
     "census": ["census", "تعداد", "احصاء", "إحصاء"],
 }
 
-_SCOPE_PRIORITY = ["city_proper", "metro", "governorate"]  # first match wins for pop_scope
+_SCOPE_PRIORITY = ["city_proper", "metro", "governorate"]  
 
 
 def find_keywords(text: str, keywords: dict[str, list[str]] | None = None) -> list[str]:
@@ -70,7 +56,7 @@ def find_keywords(text: str, keywords: dict[str, list[str]] | None = None) -> li
     keywords = keywords or KEYWORDS
     if not text:
         return []
-    low = normalize_arabic(text, aggressive=True).lower()   # same normalization on both sides
+    low = normalize_arabic(text, aggressive=True).lower()   
     found = set()
     for category, words in keywords.items():
         for w in words:
@@ -93,17 +79,16 @@ _MULT = {"thousand": 1_000, "k": 1_000, "million": 1_000_000, "m": 1_000_000, "m
          "الف": 1_000, "ألف": 1_000, "مليون": 1_000_000, "مليار": 1_000_000_000}
 
 _YEAR = r"(?:1[5-9]\d{2}|20\d{2}|2100)"
-# contexts that make a 4-digit number a YEAR and not a population:
 _YEAR_CONTEXTS = [
-    re.compile(rf"\(\s*(?:[A-Za-z.,؀-ۿ ]{{0,40}})?\b({_YEAR})\b[^)]{{0,30}}\)"),  # (2020) (2020 census) (est. 2019) (metro area, 2019)
+    re.compile(rf"\(\s*(?:[A-Za-z.,؀-ۿ ]{{0,40}})?\b({_YEAR})\b[^)]{{0,30}}\)"),  
     re.compile(rf"\b(?:as of|in|census|est\.?|estimate|estimated|عام|سنة|تعداد|بتاريخ)\s+({_YEAR})\b", re.I),
-    re.compile(rf"^\s*({_YEAR})\s*(?:[:\-–—]|census|est\b|estimate)", re.I),          # 2020: 1,234,567
+    re.compile(rf"^\s*({_YEAR})\s*(?:[:\-–—]|census|est\b|estimate)", re.I),         
     re.compile(rf"\b({_YEAR})\s+(?:census|est\.?|estimate|estimated)\b", re.I),
-    re.compile(rf"/\s*({_YEAR})\b"),                                                    # 1,234,567 / 2020
+    re.compile(rf"/\s*({_YEAR})\b"),                                                    
 ]
 
-_NUM = (r"(?P<num>\d{1,3}(?:[,    ]\d{3})+(?:\.\d+)?"      # 1,234,567  or 1 234 567
-        r"|\d+(?:\.\d+)?)"                                                  # 9539673 or 9.5
+_NUM = (r"(?P<num>\d{1,3}(?:[,    ]\d{3})+(?:\.\d+)?"     
+        r"|\d+(?:\.\d+)?)"                                                 
         r"(?:\s*(?P<mult>thousand|million|billion|mn|bn|k|m|ألف|الف|مليون|مليار)\b)?")
 _NUM_RE = re.compile(_NUM, re.IGNORECASE)
 _RANGE_RE = re.compile(_NUM + r"\s*(?:[-–—]|to)\s*" + _NUM.replace("num", "num2").replace("mult", "mult2"),
@@ -120,20 +105,6 @@ def _to_number(num: str, mult: str | None) -> float:
 
 
 def parse_population(raw) -> dict:
-    """Split a scraped population cell into its parts.
-
-    Examples
-      "9,539,673 (2020)[3]"          -> population=9539673, pop_year=2020, pop_footnotes="3"
-      "23,200,000"                   -> population=23200000, pop_year=None
-      "c. 4.5 million (2019 est.)"   -> population=4500000, pop_year=2019, pop_approx=True
-      "2020: 1 234 567 (metro)"      -> population=1234567, pop_year=2020, pop_scope="metro"
-      "1.2-1.5 million"              -> population=1350000 (midpoint), pop_range=True
-      "0" / "" / "N/A"               -> population=None with a pop_parse_status explaining why
-
-    Returned keys: population (int|None), pop_year (int|None), pop_scope (str|None),
-    pop_approx (bool), pop_range (bool), pop_footnotes (str, '|' separated),
-    pop_keywords (str, '|' separated), pop_parse_status (str).
-    """
     out = {"population": None, "pop_year": None, "pop_scope": None, "pop_approx": False,
            "pop_range": False, "pop_footnotes": "", "pop_keywords": "", "pop_parse_status": "ok"}
     if raw is None or (isinstance(raw, float) and raw != raw):
@@ -156,7 +127,6 @@ def parse_population(raw) -> dict:
             out["pop_scope"] = scope
             break
 
-    # 1) find the year using context, and blank it out so it is not read as a population
     work = text
     for pat in _YEAR_CONTEXTS:
         m = pat.search(work)
@@ -165,9 +135,6 @@ def parse_population(raw) -> dict:
             work = work[:m.start()] + " " + work[m.end():]
             break
 
-    # 2) find the population number in what is left
-    # A leading or standalone minus is not a positive population.
-    # A dash between two positive numbers remains a range separator.
     if re.search(r"(?<![\d.,])[-−–]\s*\d", work) and not _RANGE_RE.search(work):
         out["pop_parse_status"] = "negative_population"
         return out
@@ -184,7 +151,6 @@ def parse_population(raw) -> dict:
         if not candidates:
             out["pop_parse_status"] = "no_number"
             return out
-        # prefer numbers with thousands grouping or a multiplier, else the largest
         scored = []
         for m in candidates:
             v = _to_number(m.group("num"), m.group("mult"))
@@ -193,22 +159,22 @@ def parse_population(raw) -> dict:
         value = max(scored, key=lambda t: (t[0], t[1]))[1]
 
     if value <= 0:
-        out["pop_parse_status"] = "zero"   # 0 is a placeholder for "unknown", not a real population
+        out["pop_parse_status"] = "zero"  
         return out
     out["population"] = int(round(value))
     return out
 
 
 # --------------------------------------------------------------------------- Arabic normalization
-_AR_DIACRITICS = re.compile(r"[ً-ٰٟۖ-ۭ]")   # tashkeel, dagger alef, Quranic marks
+_AR_DIACRITICS = re.compile(r"[ً-ٰٟۖ-ۭ]")   
 _TATWEEL = "ـ"
 _AR_LETTER_MAP = {
-    "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا",      # alef forms -> bare alef
-    "ى": "ي", "ی": "ي", "ې": "ي",                # alef maqsura / Persian yeh -> yaa
-    "ک": "ك",                                    # Persian kaf -> Arabic kaf
-    "ہ": "ه", "ھ": "ه",                          # heh variants -> heh
+    "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا",     
+    "ى": "ي", "ی": "ي", "ې": "ي",                
+    "ک": "ك",                                    
+    "ہ": "ه", "ھ": "ه",                         
 }
-_AR_AGGRESSIVE_MAP = {"ؤ": "و", "ئ": "ي", "ة": "ه"}   # hamza carriers and taa marbuta
+_AR_AGGRESSIVE_MAP = {"ؤ": "و", "ئ": "ي", "ة": "ه"}   
 _AR_RE = re.compile(r"[؀-ۿݐ-ݿ]")
 
 
@@ -217,12 +183,6 @@ def has_arabic(text: str) -> bool:
 
 
 def normalize_arabic(text: str, aggressive: bool = False) -> str:
-    """Normalize Arabic text so that spelling variants compare equal.
-
-    Always: NFKC, Arabic digits -> ASCII, remove diacritics and tatweel, unify alef / yaa / kaf / heh,
-            collapse spaces.
-    aggressive=True also maps ؤ->و, ئ->ي, ة->ه (useful for matching, loses information).
-    """
     if not text:
         return ""
     text = unicodedata.normalize("NFKC", str(text))
@@ -240,10 +200,6 @@ _PAREN_RE = re.compile(r"\([^)]*\)")
 
 
 def normalize_name(text: str, drop_parenthetical: bool = True) -> str:
-    """Latin-script city name -> lowercase, no accents, no punctuation, single spaces.
-
-    "Ad-Dammām (city)[2]" -> "ad dammam"
-    """
     if not text:
         return ""
     text = unicodedata.normalize("NFKC", str(text))
@@ -252,7 +208,7 @@ def normalize_name(text: str, drop_parenthetical: bool = True) -> str:
         text = _PAREN_RE.sub(" ", text)
     text = unicodedata.normalize("NFKD", text)
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
-    text = re.sub(r"[ʰ-˿]", "", text)           # modifier letters: ʿ ʻ ʽ ʾ ʼ (ayn / hamza marks)
+    text = re.sub(r"[ʰ-˿]", "", text)          
     text = text.replace("’", "").replace("'", "").replace("`", "")
     text = re.sub(r"[-_/.,;:]+", " ", text)
     text = re.sub(r"[^\w\s]", "", text)
@@ -260,11 +216,6 @@ def normalize_name(text: str, drop_parenthetical: bool = True) -> str:
 
 
 def name_key(text: str) -> str:
-    """normalize_name() without the leading Arabic article (al-, el-, ad-, ...), glued form.
-
-    Al-Mansoura / El Mansoura / Mansoura -> "mansoura"; used as the join/fuzzy-match key
-    (always compared inside the same country).
-    """
     n = normalize_name(text)
     n = _ARTICLE_RE.sub("", n)
     return n
@@ -272,7 +223,6 @@ def name_key(text: str) -> str:
 
 # --------------------------------------------------------------------------- GeoNames alternate names
 def split_alternate_names(cell) -> list[str]:
-    """GeoNames packs alternate names in one comma separated cell."""
     if cell is None or (isinstance(cell, float) and cell != cell):
         return []
     seen, out = set(), []
@@ -284,18 +234,10 @@ def split_alternate_names(cell) -> list[str]:
     return out
 
 
-# Letters used by Persian / Urdu / Kurdish / Pashto but not by standard Arabic: a name that has one
-# of them is a spelling from another language that GeoNames also writes in Arabic script.
 _NON_ARABIC_LETTERS = re.compile(r"[ەکیھہۆڕڵێڤپچژگںۓےۀپچژگکیھہەڕ]")
 
 
 def pick_arabic_name(cell) -> str:
-    """Best Arabic-language name from a GeoNames alternatenames cell (normalized), or ''.
-
-    GeoNames lists Arabic, Persian, Urdu and Kurdish names together, all in Arabic script. So we
-    1) keep names in Arabic script, 2) drop the ones with Persian/Urdu/Kurdish-only letters,
-    3) prefer a name that starts with the article 'ال' (القاهرة), else the first one left.
-    """
     candidates = [n for n in split_alternate_names(cell) if has_arabic(n)]
     arabic_only = [n for n in candidates if not _NON_ARABIC_LETTERS.search(n)]
     pool = arabic_only or candidates
@@ -306,10 +248,8 @@ def pick_arabic_name(cell) -> str:
 
 
 # --------------------------------------------------------------------------- self-tests
-# Run independently: python src/text_features.py
-# No network access, files, or third-party packages are required.
+
 def run_self_tests() -> None:
-    """Check text and pattern features using synthetic edge cases."""
     passed = 0
 
     def check(label, actual, expected):

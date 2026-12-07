@@ -1,18 +1,3 @@
-"""Scraping stage (Role 3): ethical fetch of the Wikipedia page + table parsing.
-
-Step 1 - fetch_page():  robots.txt, descriptive User-Agent, >= 1 s pause, retries, dated raw snapshot,
-                        cache, MANIFEST row (via ingestion.add_to_manifest), UTC log.
-                        The live site is contacted at most once.
-Step 2 - parse_cached(): read the cached snapshot from disk (offline), separate the population number
-                        from its year and footnotes, write data/interim/wikipedia_cities.csv.
-                        Rows dropped while parsing go to data/rejected/ with a reject_reason.
-
-Uses the team's shared helpers from ingestion.py (ROOT, load_config, setup_logging, add_to_manifest),
-so manifest paths and the log format are the same as for the other sources.
-
-From pipeline.py:   import scraping; scraping.run(cfg)
-Stand-alone:        python src/scraping.py [--force] [--parse-only]
-"""
 from __future__ import annotations
 
 import argparse
@@ -65,7 +50,6 @@ REJECT_COLUMNS = ["source_row", "snapshot_file", "reject_reason", "row_text"]
 
 # =========================================================================== ethics checks
 def check_user_agent(user_agent: str) -> None:
-    """Refuse to hit a live site with a placeholder / contact-less User-Agent."""
     if "team_xx" in user_agent.lower() or "@" not in user_agent:
         raise ValueError(
             "User-Agent in config.yaml still has the placeholder contact email "
@@ -74,7 +58,6 @@ def check_user_agent(user_agent: str) -> None:
 
 
 def robots_allowed(url: str, user_agent: str, timeout: float) -> bool:
-    """Read robots.txt of the site and check that `url` may be fetched."""
     parts = urlsplit(url)
     robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
     parser = robotparser.RobotFileParser()
@@ -100,13 +83,11 @@ def robots_allowed(url: str, user_agent: str, timeout: float) -> bool:
 
 # =========================================================================== step 1: download
 def find_cached(raw_dir: Path, raw_name: str) -> Path | None:
-    """Latest dated snapshot, e.g. wikipedia_arab_cities_2026-12-07.html"""
     matches = sorted(raw_dir.glob(f"{raw_name}_*.html"))
     return matches[-1] if matches else None
 
 
 def count_table_rows(html: bytes) -> int:
-    """Data rows (header excluded) of the biggest wikitable on the page."""
     soup = BeautifulSoup(html, "lxml")
     best = 0
     for table in soup.find_all("table", class_="wikitable"):
@@ -115,7 +96,6 @@ def count_table_rows(html: bytes) -> int:
 
 
 def http_get_with_retries(url: str, headers: dict, http_cfg: dict) -> requests.Response:
-    """GET with timeout and exponential backoff (waits base, 2*base, 4*base ...)."""
     timeout, retries, base = http_cfg["timeout_s"], http_cfg["max_retries"], http_cfg["backoff_base_s"]
     last_error: Exception | None = None
     for attempt in range(retries + 1):
@@ -137,7 +117,6 @@ def http_get_with_retries(url: str, headers: dict, http_cfg: dict) -> requests.R
 
 
 def fetch_page(cfg: dict, force: bool = False) -> Path:
-    """Return the path of the raw HTML snapshot, downloading it only if no cache exists."""
     wiki, http_cfg = cfg["wikipedia"], cfg["http"]
     raw_dir = ROOT / cfg["paths"]["raw"]
     raw_dir.mkdir(parents=True, exist_ok=True)
@@ -173,7 +152,6 @@ def fetch_page(cfg: dict, force: bool = False) -> Path:
 
 # =========================================================================== step 2: parse the table
 def _cell_text(cell) -> str:
-    """Visible text of a cell, footnote refs kept as '[n]' so they can be collected."""
     for br in cell.find_all("br"):
         br.replace_with(" ")
     text = cell.get_text(" ", strip=True).replace(" ", " ")
@@ -181,7 +159,6 @@ def _cell_text(cell) -> str:
 
 
 def table_to_grid(table) -> list[list[str]]:
-    """Expand rowspan/colspan so every row has one text value per column."""
     grid: list[list[str]] = []
     pending: dict[tuple[int, int], str] = {}   # (row, col) -> text carried down by a rowspan
     for r, tr in enumerate(table.find_all("tr")):
@@ -207,7 +184,6 @@ def table_to_grid(table) -> list[list[str]]:
 
 
 def map_headers(header_cells: list[str]) -> dict[str, int]:
-    """Logical column name -> column index, from the header row text."""
     mapping: dict[str, int] = {}
     for idx, text in enumerate(header_cells):
         t = re.sub(r"\[.*?\]", "", text).strip().lower()
@@ -219,7 +195,6 @@ def map_headers(header_cells: list[str]) -> dict[str, int]:
 
 
 def find_cities_table(soup: BeautifulSoup):
-    """The table that has a city column and a population column (largest one if several)."""
     best, best_rows = None, 0
     for table in soup.find_all("table"):
         first = table.find("tr")
@@ -234,7 +209,6 @@ def find_cities_table(soup: BeautifulSoup):
 
 
 def parse_snapshot(html: bytes | str, snapshot_name: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return (cities, rejected) DataFrames from the raw HTML."""
     soup = BeautifulSoup(html, "lxml")
     table = find_cities_table(soup)
     if table is None:
@@ -307,7 +281,6 @@ def parse_cached(cfg: dict, snapshot: Path | None = None) -> pd.DataFrame:
 
 # =========================================================================== entry points
 def run(cfg: dict, force: bool = False) -> pd.DataFrame:
-    """The whole scraping stage: fetch (or read the cache), then parse. Called by pipeline.py."""
     snapshot = fetch_page(cfg, force=force)
     return parse_cached(cfg, snapshot)
 
