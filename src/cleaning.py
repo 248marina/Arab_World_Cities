@@ -13,9 +13,10 @@ Inputs (never modified)
 Outputs
   data/interim/cities_clean.csv            clean cities table
   data/interim/weather_clean.csv           clean city-day table
-  data/interim/cities_review.csv           rows/values a human must look at
-  data/interim/cleaning_changelog.csv      one row per step (column, rows touched, example)
-  data/interim/cleaning_trace.csv          one row per changed cell (row_id, step, before, after)
+  reports/cities_review.csv                rows/values a human must look at
+  reports/cleaning_changelog.csv           one row per step (step, column, rule, rows_affected,
+                                           before, after + the extra audit columns)
+  reports/cleaning_trace.csv               one row per changed cell (row_id, step, before, after)
   data/rejected/cities_rejected.csv        every dropped city row + reject_reason
   data/rejected/weather_rejected.csv       every dropped city-day row + reject_reason
   reports/cleaning_policy.md               the written policy + the reconciliation of this run
@@ -467,7 +468,7 @@ def clean_cities(cities, match_review, policy, audit, arab_countries=None):
                            "detail": f"({r.latitude}, {r.longitude}) is outside the rough Arab-world box"})
         audit.step("cities", "C13", "Flag coordinates outside the Arab world", "flag", "latitude",
                    f"lat {bb['lat']}, lon {bb['lon']}", "a flag, never a rejection: the box is rough",
-                   touched=0, before=f"{int(out.sum())} rows outside", after="listed in cities_review.csv")
+                   touched=0, before=f"{int(out.sum())} rows outside", after="listed in reports/cities_review.csv")
 
     # C14 population ratio review ---------------------------------------
     if "pop_ratio" in df.columns:
@@ -483,7 +484,7 @@ def clean_cities(cities, match_review, policy, audit, arab_countries=None):
         audit.step("cities", "C14", "Flag population ratios for review", "flag", "pop_ratio",
                    f"ratio outside {lo}-{hi} is flagged, never changed",
                    "the two sources use different definitions; a human decides, the data is untouched",
-                   touched=0, before=f"{int(odd.sum())} cities flagged", after="listed in cities_review.csv")
+                   touched=0, before=f"{int(odd.sum())} cities flagged", after="listed in reports/cities_review.csv")
 
     clean = df.reset_index(drop=True)
     rejected_df = (pd.concat(sink, ignore_index=True) if sink
@@ -653,7 +654,7 @@ def clean_weather(weather, cities_clean, policy, audit, date_range=None):
                    f"each city must have {need} distinct days",
                    "a partial year would bias any monthly or annual comparison",
                    touched=0, before=f"{len(short)} cities incomplete",
-                   after="listed in cities_review.csv" if len(short) else "all complete")
+                   after="listed in reports/cities_review.csv" if len(short) else "all complete")
 
     # W12 grid distance --------------------------------------------------
     if {"latitude", "longitude", "api_latitude", "api_longitude"} <= set(df.columns) and len(df):
@@ -673,7 +674,7 @@ def clean_weather(weather, cities_clean, policy, audit, date_range=None):
         audit.step("weather", "W12", "Flag a weather grid point far from its city", "validate",
                    "api_latitude", f"distance > {policy['max_grid_distance_km']} km is flagged",
                    "the weather would describe a different place", touched=0,
-                   before=f"{len(far)} cities flagged", after="listed in cities_review.csv")
+                   before=f"{len(far)} cities flagged", after="listed in reports/cities_review.csv")
 
     clean = df.reset_index(drop=True)
     rejected_df = (pd.concat(sink, ignore_index=True) if sink
@@ -683,9 +684,21 @@ def clean_weather(weather, cities_clean, policy, audit, date_range=None):
 
 
 # ----------------------------------------------------------------------- run
-CHANGELOG_COLS = ["step_no", "step", "table", "kind", "column", "rule", "reason",
-                  "rows_touched", "rows_rejected", "example_before", "example_after"]
+# the course brief names the changelog columns: step, column, rule, rows_affected
+# and a before/after example. Extra columns the audit needs follow them.
+CHANGELOG_COLS = ["step", "column", "rule", "rows_affected", "before", "after",
+                  "step_no", "table", "kind", "reason", "rows_rejected"]
 TRACE_COLS = ["row_id", "table", "step_no", "column", "before", "after"]
+
+
+def changelog_frame(steps) -> pd.DataFrame:
+    """Audit steps -> the changelog table, in the brief's column order."""
+    rows = [{"step": f"{s['step_no']} {s['step']}", "column": s["column"], "rule": s["rule"],
+             "rows_affected": s["rows_touched"], "before": s["example_before"],
+             "after": s["example_after"], "step_no": s["step_no"], "table": s["table"],
+             "kind": s["kind"], "reason": s["reason"], "rows_rejected": s["rows_rejected"]}
+            for s in steps]
+    return pd.DataFrame(rows, columns=CHANGELOG_COLS)
 
 
 def verify_cities_against_raw(clean, raw_dir, audit):
@@ -794,7 +807,9 @@ def run(config_path=None, root=None):
     base = Path(root) if root else ROOT
     interim = base / cfg["paths"]["interim"]
     rejected_dir = base / "data" / "rejected"
-    reports = base / "reports"
+    reports = base / cfg["paths"].get("reports", "reports")
+    reports = base / reports if not str(reports).startswith(str(base)) else Path(reports)
+    changelog_path = base / cfg["paths"].get("changelog", "reports/cleaning_changelog.csv")
     for d in (interim, rejected_dir, reports):
         d.mkdir(parents=True, exist_ok=True)
 
@@ -837,7 +852,7 @@ def run(config_path=None, root=None):
                "same api_latitude and api_longitude in the weather table",
                "two cities on one grid cell have identical weather, which is a fact to state, "
                "not an error to fix", touched=0, before=f"{len(shared)} cities on a shared cell",
-               after="listed in cities_review.csv")
+               after="listed in reports/cities_review.csv")
 
     review = pd.concat([cities_review, pd.DataFrame(extra), weather_review], ignore_index=True)
     fuzzy = (match_review["status"].value_counts().to_dict()
@@ -872,11 +887,10 @@ def run(config_path=None, root=None):
     # -- write -----------------------------------------------------------
     cities_clean.to_csv(interim / "cities_clean.csv", index=False, encoding="utf-8")
     weather_clean.to_csv(interim / "weather_clean.csv", index=False, encoding="utf-8")
-    review.to_csv(interim / "cities_review.csv", index=False, encoding="utf-8")
-    pd.DataFrame(audit.steps, columns=CHANGELOG_COLS).to_csv(
-        interim / "cleaning_changelog.csv", index=False, encoding="utf-8")
+    review.to_csv(reports / "cities_review.csv", index=False, encoding="utf-8")
+    changelog_frame(audit.steps).to_csv(changelog_path, index=False, encoding="utf-8")
     pd.DataFrame(audit.trace, columns=TRACE_COLS).to_csv(
-        interim / "cleaning_trace.csv", index=False, encoding="utf-8")
+        reports / "cleaning_trace.csv", index=False, encoding="utf-8")
     cities_rej.to_csv(rejected_dir / "cities_rejected.csv", index=False, encoding="utf-8")
     weather_rej.to_csv(rejected_dir / "weather_rejected.csv", index=False, encoding="utf-8")
 
@@ -951,7 +965,7 @@ def _trace_section(audit, clean, rejected, source_name, source_frame=None):
                 "- where it went: `data/rejected/`, with the whole row, so it can be inspected or "
                 "restored", ""]
     out += ["The full chain for any row: `row_id` in the clean file -> `source_row` (the line in "
-            "the input file) -> `cleaning_trace.csv` for every cell that changed -> "
+            "the input file) -> `reports/cleaning_trace.csv` for every cell that changed -> "
             "`data/rejected/` if it is not in the clean file. Steps `C16` and `W13` in the "
             "changelog close the last link: every clean city was compared with its raw GeoNames "
             "line, and every clean city-day with the raw Open-Meteo response it came from.", ""]
@@ -975,12 +989,14 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
                    ["input (read only)", "rows", "grain"]), "",
           md_table([("`data/interim/cities_clean.csv`", len(cities_clean), "one row per city"),
                     ("`data/interim/weather_clean.csv`", len(weather_clean), "one row per city and day"),
-                    ("`data/interim/cities_review.csv`", len(review), "one row per item for a human"),
-                    ("`data/interim/cleaning_changelog.csv`", len(audit.steps), "one row per step"),
-                    ("`data/interim/cleaning_trace.csv`", len(audit.trace), "one row per changed cell"),
                     ("`data/rejected/cities_rejected.csv`", len(cities_rej), "one row per dropped city"),
-                    ("`data/rejected/weather_rejected.csv`", len(weather_rej), "one row per dropped day")],
-                   ["output", "rows", "grain"]), ""]
+                    ("`data/rejected/weather_rejected.csv`", len(weather_rej), "one row per dropped day"),
+                    ("`reports/cleaning_changelog.csv`", len(audit.steps), "one row per step"),
+                    ("`reports/cleaning_trace.csv`", len(audit.trace), "one row per changed cell"),
+                    ("`reports/cities_review.csv`", len(review), "one row per item for a human")],
+                   ["output", "rows", "grain"]), "",
+          "`data/interim/` holds only the cleaned data. The changelog, the per-cell trace and the "
+          "review list are audit documents and live in `reports/`.", ""]
 
     # 2 missing values ---------------------------------------------------
     L += ["## 2. Missing values", "",
@@ -1065,7 +1081,7 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
           f"- **{policy['fuzzy_review']} to {policy['fuzzy_accept']}: needs a human.** The pair is "
           "kept as a pair, but the Wikipedia population is **not** attached to the GeoNames city. "
           "The city keeps an empty `population_wiki` and `match_method = review_pending`, and the "
-          "pair is listed in `data/interim/cities_review.csv` with the flag `fuzzy_match_pending`.",
+          "pair is listed in `reports/cities_review.csv` with the flag `fuzzy_match_pending`.",
           f"- **below {policy['fuzzy_review']}: not a pair.** The integration stage never proposes it.",
           "", "This stage is the gate: it re-reads `city_match_review.csv` on every run and takes "
           "back any pair whose status is not `accepted`, so a doubtful match cannot enter the clean "
@@ -1113,20 +1129,22 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
 
     # 8 changelog --------------------------------------------------------
     L += ["## 8. Changelog: every step, its column, its rows, its example", "",
-          "`data/interim/cleaning_changelog.csv` has one row per step, including the steps that "
-          "found nothing (rows touched 0). `kind` says what happened: `change` (cells rewritten), "
+          "`reports/cleaning_changelog.csv` has one row per step, including the steps that found "
+          "nothing (`rows_affected` 0), in the course brief's column order: `step`, `column`, "
+          "`rule`, `rows_affected`, `before`, `after`, then the extra columns the audit needs. "
+          "`kind` says what happened: `change` (cells rewritten), "
           "`reject` (rows dropped), `drop_column`, `derive` (column added), `flag` (sent to a human), "
           "`validate` (check only), `decision` (documented, nothing changed).", "",
           md_table([(s["step_no"], s["step"], s["kind"], s["column"], s["rows_touched"],
                      s["rows_rejected"], (s["example_before"] + " -> " + s["example_after"])
                      if s["example_before"] or s["example_after"] else "")
                     for s in audit.steps],
-                   ["step", "what", "kind", "column", "rows touched", "rows rejected",
+                   ["step", "what", "kind", "column", "rows affected", "rows rejected",
                     "example before -> after"]), ""]
 
     # 9 tracing ----------------------------------------------------------
     L += ["## 9. Tracing a random row", "",
-          "`data/interim/cleaning_trace.csv` has one row per changed cell: `row_id`, `step_no`, "
+          "`reports/cleaning_trace.csv` has one row per changed cell: `row_id`, `step_no`, "
           "`column`, `before`, `after`. A row with no line there was not changed by any step, which "
           "is itself the answer. Three worked examples from this run:", ""]
     L += _trace_section(audit, cities_clean, cities_rej,

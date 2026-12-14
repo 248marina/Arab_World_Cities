@@ -4,6 +4,8 @@ paths:
   interim: data/interim
   manifest: data/raw/MANIFEST.csv
   log: logs/pipeline.log
+  reports: reports                          # audit documents (cleaning stage)
+  changelog: reports/cleaning_changelog.csv # the cleaning changelog, per the course brief
 
 geonames:
   url: https://download.geonames.org/export/dump/cities15000.zip

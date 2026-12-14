@@ -78,16 +78,24 @@ def test_real_run_accounting():
           set(res["weather_clean"]["geoname_id"]).issubset(set(res["cities_clean"]["geoname_id"])))
     check("every city has weather",
           set(res["cities_clean"]["geoname_id"]) == set(res["weather_clean"]["geoname_id"]))
-    for name in ["cities_clean.csv", "weather_clean.csv", "cities_review.csv",
-                 "cleaning_changelog.csv", "cleaning_trace.csv"]:
-        check(f"output written: {name}", (tmp / "data" / "interim" / name).exists())
+    for name in ["cities_clean.csv", "weather_clean.csv"]:
+        check(f"cleaned data written: {name}", (tmp / "data" / "interim" / name).exists())
+    for name in ["cleaning_changelog.csv", "cleaning_trace.csv", "cities_review.csv"]:
+        check(f"audit document written: {name}", (tmp / "reports" / name).exists())
+    interim_files = sorted(p.name for p in (tmp / "data" / "interim").iterdir())
+    check("data/interim holds the cleaned data and no audit document",
+          set(interim_files) == set(INPUTS) | {"cities_clean.csv", "weather_clean.csv"},
+          interim_files)
     for name in ["cities_rejected.csv", "weather_rejected.csv"]:
         check(f"rejected written: {name}", (tmp / "data" / "rejected" / name).exists())
-    ch = pd.read_csv(tmp / "data" / "interim" / "cleaning_changelog.csv", dtype=str)
-    check("changelog has a row per step with a column and a count",
-          ch["column"].notna().all() and ch["rows_touched"].notna().all()
-          and len(ch) == len(res["audit"].steps))
-    check("the changelog covers every step number the code ran",
+    ch = pd.read_csv(tmp / "reports" / "cleaning_changelog.csv", dtype=str)
+    check("changelog columns start with the brief's names",
+          list(ch.columns[:6]) == ["step", "column", "rule", "rows_affected", "before", "after"],
+          list(ch.columns))
+    check("changelog has a row per step with a column, a rule and a count",
+          ch["column"].notna().all() and ch["rule"].notna().all()
+          and ch["rows_affected"].notna().all() and len(ch) == len(res["audit"].steps))
+    check("the changelog covers every step the code ran",
           set(ch["step_no"]) == {s["step_no"] for s in res["audit"].steps})
     shutil.rmtree(tmp, ignore_errors=True)
 
@@ -99,7 +107,7 @@ def test_random_rows_replay():
                       keep_default_na=False)
     out = pd.read_csv(tmp / "data" / "interim" / "cities_clean.csv", dtype=str,
                       keep_default_na=False)
-    trace = pd.read_csv(tmp / "data" / "interim" / "cleaning_trace.csv", dtype=str,
+    trace = pd.read_csv(tmp / "reports" / "cleaning_trace.csv", dtype=str,
                         keep_default_na=False)
     rng = random.Random(13)
     for row_id in rng.sample(list(out["row_id"]), 3):

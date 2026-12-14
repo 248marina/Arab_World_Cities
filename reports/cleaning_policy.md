@@ -1,4 +1,4 @@
-# Cleaning policy and run report - Project 13 (generated 2026-12-14 15:12 UTC)
+# Cleaning policy and run report - Project 13 (generated 2026-12-14 15:17 UTC)
 
 Written by `src/cleaning.py`. The policy below is the code: the same constants decide what the stage does, and every number in this file comes from the last run.
 
@@ -14,11 +14,13 @@ Written by `src/cleaning.py`. The policy below is the code: the same constants d
 |---|---|---|
 | `data/interim/cities_clean.csv` | 38 | one row per city |
 | `data/interim/weather_clean.csv` | 13908 | one row per city and day |
-| `data/interim/cities_review.csv` | 7 | one row per item for a human |
-| `data/interim/cleaning_changelog.csv` | 81 | one row per step |
-| `data/interim/cleaning_trace.csv` | 38 | one row per changed cell |
 | `data/rejected/cities_rejected.csv` | 2 | one row per dropped city |
 | `data/rejected/weather_rejected.csv` | 732 | one row per dropped day |
+| `reports/cleaning_changelog.csv` | 81 | one row per step |
+| `reports/cleaning_trace.csv` | 38 | one row per changed cell |
+| `reports/cities_review.csv` | 7 | one row per item for a human |
+
+`data/interim/` holds only the cleaned data. The changelog, the per-cell trace and the review list are audit documents and live in `reports/`.
 
 ## 2. Missing values
 
@@ -111,7 +113,7 @@ What fired in this run:
 The matching itself happens in the integration stage (`src/integration.py`), which compares the city names of the two sources **inside the same country only** and scores each candidate pair with `difflib.SequenceMatcher` on a normalized key (lowercase, no accents, no leading `al-`), plus a direct alias test against the GeoNames alternate names (Mecca = Makkah).
 
 - **0.85 and above: accepted** automatically. A name match that strong is a spelling difference.
-- **0.6 to 0.85: needs a human.** The pair is kept as a pair, but the Wikipedia population is **not** attached to the GeoNames city. The city keeps an empty `population_wiki` and `match_method = review_pending`, and the pair is listed in `data/interim/cities_review.csv` with the flag `fuzzy_match_pending`.
+- **0.6 to 0.85: needs a human.** The pair is kept as a pair, but the Wikipedia population is **not** attached to the GeoNames city. The city keeps an empty `population_wiki` and `match_method = review_pending`, and the pair is listed in `reports/cities_review.csv` with the flag `fuzzy_match_pending`.
 - **below 0.6: not a pair.** The integration stage never proposes it.
 
 This stage is the gate: it re-reads `city_match_review.csv` on every run and takes back any pair whose status is not `accepted`, so a doubtful match cannot enter the clean table because someone forgot to look at it.
@@ -154,9 +156,9 @@ Weather rows dropped, by reason:
 
 ## 8. Changelog: every step, its column, its rows, its example
 
-`data/interim/cleaning_changelog.csv` has one row per step, including the steps that found nothing (rows touched 0). `kind` says what happened: `change` (cells rewritten), `reject` (rows dropped), `drop_column`, `derive` (column added), `flag` (sent to a human), `validate` (check only), `decision` (documented, nothing changed).
+`reports/cleaning_changelog.csv` has one row per step, including the steps that found nothing (`rows_affected` 0), in the course brief's column order: `step`, `column`, `rule`, `rows_affected`, `before`, `after`, then the extra columns the audit needs. `kind` says what happened: `change` (cells rewritten), `reject` (rows dropped), `drop_column`, `derive` (column added), `flag` (sent to a human), `validate` (check only), `decision` (documented, nothing changed).
 
-| step | what | kind | column | rows touched | rows rejected | example before -> after |
+| step | what | kind | column | rows affected | rows rejected | example before -> after |
 |---|---|---|---|---|---|---|
 | C01 | Stamp row identity | derive | row_id | 40 | 0 | (no id) -> CITY-0001 |
 | C02 | Trim text and empty -> missing | change | city_name | 0 | 0 |  |
@@ -193,8 +195,8 @@ Weather rows dropped, by reason:
 | C11 | Check every fuzzy pair is accepted | validate | match_method | 0 | 0 |  |
 | C12 | Add ASCII city name | change | city_name_ascii | 2 | 0 | Shubrā al Khaymah (source spelling) -> Shubra al Khaymah (added column) |
 | C13 | Reject impossible coordinates | reject | row | 0 | 0 |  |
-| C13 | Flag coordinates outside the Arab world | flag | latitude | 0 | 0 | 0 rows outside -> listed in cities_review.csv |
-| C14 | Flag population ratios for review | flag | pop_ratio | 0 | 0 | 5 cities flagged -> listed in cities_review.csv |
+| C13 | Flag coordinates outside the Arab world | flag | latitude | 0 | 0 | 0 rows outside -> listed in reports/cities_review.csv |
+| C14 | Flag population ratios for review | flag | pop_ratio | 0 | 0 | 5 cities flagged -> listed in reports/cities_review.csv |
 | W01 | Stamp row identity | derive | row_id | 14640 | 0 | (no id) -> WEATHER-00001 |
 | W02 | Trim text and empty -> missing | change | city_name | 0 | 0 |  |
 | W02 | Trim text and empty -> missing | change | country_code | 0 | 0 |  |
@@ -235,14 +237,14 @@ Weather rows dropped, by reason:
 | W10 | Drop a redundant time zone column | drop_column | api_timezone | 13908 | 0 | 13908/13908 rows equal to timezone -> column removed |
 | W10 | Drop a redundant time zone column | drop_column | api_timezone_abbreviation | 13908 | 0 | e.g. GMT+2 for 7200 s -> column removed |
 | W11 | Check every city has a full year | validate | time | 0 | 0 | 0 cities incomplete -> all complete |
-| W12 | Flag a weather grid point far from its city | validate | api_latitude | 0 | 0 | 0 cities flagged -> listed in cities_review.csv |
-| C15 | Flag cities sharing one weather grid point | flag | latitude | 0 | 0 | 2 cities on a shared cell -> listed in cities_review.csv |
+| W12 | Flag a weather grid point far from its city | validate | api_latitude | 0 | 0 | 0 cities flagged -> listed in reports/cities_review.csv |
+| C15 | Flag cities sharing one weather grid point | flag | latitude | 0 | 0 | 2 cities on a shared cell -> listed in reports/cities_review.csv |
 | C16 | Verify against the raw GeoNames record | validate | geonameid | 0 | 0 | 38 of 38 cities match the raw record -> no mismatch |
 | W13 | Verify against the raw Open-Meteo file | validate | time | 0 | 0 | 13908 of 13908 rows match the raw file -> no mismatch |
 
 ## 9. Tracing a random row
 
-`data/interim/cleaning_trace.csv` has one row per changed cell: `row_id`, `step_no`, `column`, `before`, `after`. A row with no line there was not changed by any step, which is itself the answer. Three worked examples from this run:
+`reports/cleaning_trace.csv` has one row per changed cell: `row_id`, `step_no`, `column`, `before`, `after`. A row with no line there was not changed by any step, which is itself the answer. Three worked examples from this run:
 
 **A. No cleaning step rewrote a value in this run.** The changelog lists every step with `rows_touched`, and on this data they are all 0: the only cells written are the two derived ones below. That is the finding, not a gap in the audit: the data arrived with its values intact, and what it needed was duplicate removal, redundant columns dropped, and a policy for what stays empty.
 
@@ -254,7 +256,7 @@ Weather rows dropped, by reason:
 - reason: same urban place as Mosul (CITY-0019, 1.2 km away, feature_code PPLA); this row is a PPLX section, not an independent city
 - where it went: `data/rejected/`, with the whole row, so it can be inspected or restored
 
-The full chain for any row: `row_id` in the clean file -> `source_row` (the line in the input file) -> `cleaning_trace.csv` for every cell that changed -> `data/rejected/` if it is not in the clean file. Steps `C16` and `W13` in the changelog close the last link: every clean city was compared with its raw GeoNames line, and every clean city-day with the raw Open-Meteo response it came from.
+The full chain for any row: `row_id` in the clean file -> `source_row` (the line in the input file) -> `reports/cleaning_trace.csv` for every cell that changed -> `data/rejected/` if it is not in the clean file. Steps `C16` and `W13` in the changelog close the last link: every clean city was compared with its raw GeoNames line, and every clean city-day with the raw Open-Meteo response it came from.
 
 ## 10. What this stage does not fix
 

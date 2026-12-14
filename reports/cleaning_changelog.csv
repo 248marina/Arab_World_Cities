@@ -1,0 +1,82 @@
+step,column,rule,rows_affected,before,after,step_no,table,kind,reason,rows_rejected
+C01 Stamp row identity,row_id,row_id = CITY-0001... in input order; source_row = line in the input file,40,(no id),CITY-0001,C01,cities,derive,every output row must be findable in the input file for the audit,0
+C02 Trim text and empty -> missing,city_name,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C02 Trim text and empty -> missing,ascii_name,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C02 Trim text and empty -> missing,timezone,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C02 Trim text and empty -> missing,country_code,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C02 Trim text and empty -> missing,feature_class,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C02 Trim text and empty -> missing,feature_code,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C02 Trim text and empty -> missing,modification_date,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C02 Trim text and empty -> missing,city_wiki,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C02 Trim text and empty -> missing,match_method,strip() every text cell; '' becomes missing,0,,,C02,cities,change,a trailing space or an empty string is not a value and would create a phantom category in every group-by,0
+C03 Cast to integer,geoname_id,numeric text -> nullable Int64,0,,,C03,cities,change,"ids, populations and codes must sort and compare as numbers; Int64 keeps them whole and still allows a missing value",0
+C03 Cast to integer,population_geonames,numeric text -> nullable Int64,0,,,C03,cities,change,"ids, populations and codes must sort and compare as numbers; Int64 keeps them whole and still allows a missing value",0
+C03 Cast to integer,dem,numeric text -> nullable Int64,0,,,C03,cities,change,"ids, populations and codes must sort and compare as numbers; Int64 keeps them whole and still allows a missing value",0
+C03 Cast to integer,wiki_rank,numeric text -> nullable Int64,0,,,C03,cities,change,"ids, populations and codes must sort and compare as numbers; Int64 keeps them whole and still allows a missing value",0
+C03 Cast to integer,admin1_code,numeric text -> nullable Int64,0,,,C03,cities,change,"ids, populations and codes must sort and compare as numbers; Int64 keeps them whole and still allows a missing value",0
+C03 Cast to integer,admin2_code,numeric text -> nullable Int64,0,,,C03,cities,change,"ids, populations and codes must sort and compare as numbers; Int64 keeps them whole and still allows a missing value",0
+C03 Cast to integer,admin3_code,numeric text -> nullable Int64,0,,,C03,cities,change,"ids, populations and codes must sort and compare as numbers; Int64 keeps them whole and still allows a missing value",0
+C03 Cast to float,latitude,numeric text -> float64,0,,,C03,cities,change,coordinates and scores are real numbers; text would sort them wrongly,0
+C03 Cast to float,longitude,numeric text -> float64,0,,,C03,cities,change,coordinates and scores are real numbers; text would sort them wrongly,0
+C03 Cast to float,match_score,numeric text -> float64,0,,,C03,cities,change,coordinates and scores are real numbers; text would sort them wrongly,0
+C03 Cast to float,population_wiki,numeric text -> float64,0,,,C03,cities,change,coordinates and scores are real numbers; text would sort them wrongly,0
+C03 Cast to float,pop_ratio,numeric text -> float64,0,,,C03,cities,change,coordinates and scores are real numbers; text would sort them wrongly,0
+C04 Validate country code,row,the project question is about Arab cities only,0,,,C04,cities,reject,country_code is not an Arab League member state,0
+C05 Zero population is unknown,population_geonames,0 -> missing,0,,,C05,cities,change,GeoNames writes 0 for 'unknown'; a real 0 would wreck means and ratios,0
+C06 No-data code is missing,dem,-9999 -> missing,0,,,C06,cities,change,"-9999 is the GeoNames no-data code, not a measurement",0
+C07 Elevation left empty,elevation,"no imputation, no fallback to dem",0,40 of 40 empty,"left empty, documented in reports/cleaning_policy.md",C07,cities,decision,all 40 rows arrive with no elevation; dem is kept as its own column so two different measurements are never mixed,0
+C08 Drop column empty for every row,cc2,drop only if 100% missing and not on the keep list,40,40 of 40 empty,column removed,C08,cities,drop_column,a column with no value in any row carries no information,0
+C08 Drop column empty for every row,admin4_code,drop only if 100% missing and not on the keep list,40,40 of 40 empty,column removed,C08,cities,drop_column,a column with no value in any row carries no information,0
+C09 Drop exact duplicate rows,row,a row cannot appear twice,0,,,C09,cities,reject,identical to an earlier row (all columns),0
+C09 Drop duplicate geoname_id,row,geoname_id is the city primary key,0,,,C09,cities,reject,geoname_id already kept above,0
+C09 Drop duplicate country + name key,row,two rows for one city would double count it,0,,,C09,cities,reject,same country and same name key as a row kept above,0
+C10 Reject near-duplicate urban places,row,"same country and < 2.0 km apart, at least one row a PPLX section of a populated place",0,CITY-0012 Al Mawşil al Jadīdah (99071),row written to data/rejected/ with its reason,C10,cities,reject,a district counted as a city would put one urban place in the table twice,2
+C11 Check every fuzzy pair is accepted,match_method,"accept at 0.85, review from 0.6",0,,,C11,cities,validate,"4 candidate pairs reviewed by the integration stage, 0 left unreviewed",0
+C12 Add ASCII city name,city_name_ascii,"NFKD, drop diacritics, ASCII only",2,Shubrā al Khaymah (source spelling),Shubra al Khaymah (added column),C12,cities,change,"the source spelling stays in city_name; the ASCII form is what a chart, a join or a search box can use",0
+C13 Reject impossible coordinates,row,the point cannot exist,0,,,C13,cities,reject,latitude/longitude outside the globe,0
+C13 Flag coordinates outside the Arab world,latitude,"lat [-13.0, 38.0], lon [-18.0, 60.0]",0,0 rows outside,listed in reports/cities_review.csv,C13,cities,flag,"a flag, never a rejection: the box is rough",0
+C14 Flag population ratios for review,pop_ratio,"ratio outside 0.5-2.0 is flagged, never changed",0,5 cities flagged,listed in reports/cities_review.csv,C14,cities,flag,"the two sources use different definitions; a human decides, the data is untouched",0
+W01 Stamp row identity,row_id,row_id = WEATHER-00001... in input order,14640,(no id),WEATHER-00001,W01,weather,derive,every output row must be traceable,0
+W02 Trim text and empty -> missing,city_name,strip() every text cell; '' becomes missing,0,,,W02,weather,change,empty text is not a category and would split a group-by,0
+W02 Trim text and empty -> missing,country_code,strip() every text cell; '' becomes missing,0,,,W02,weather,change,empty text is not a category and would split a group-by,0
+W02 Trim text and empty -> missing,timezone,strip() every text cell; '' becomes missing,0,,,W02,weather,change,empty text is not a category and would split a group-by,0
+W02 Trim text and empty -> missing,match_method,strip() every text cell; '' becomes missing,0,,,W02,weather,change,empty text is not a category and would split a group-by,0
+W02 Trim text and empty -> missing,api_timezone,strip() every text cell; '' becomes missing,0,,,W02,weather,change,empty text is not a category and would split a group-by,0
+W02 Trim text and empty -> missing,api_timezone_abbreviation,strip() every text cell; '' becomes missing,0,,,W02,weather,change,empty text is not a category and would split a group-by,0
+W03 Parse the date,time,text -> date (YYYY-MM-DD),0,,,W03,weather,change,"a date must sort, group and be compared with the configured year",0
+W03 Cast to float,temperature_2m_max,numeric text -> float64,0,,,W03,weather,change,temperatures and coordinates are real numbers,0
+W03 Cast to float,temperature_2m_min,numeric text -> float64,0,,,W03,weather,change,temperatures and coordinates are real numbers,0
+W03 Cast to float,temperature_2m_mean,numeric text -> float64,0,,,W03,weather,change,temperatures and coordinates are real numbers,0
+W03 Cast to float,precipitation_sum,numeric text -> float64,0,,,W03,weather,change,temperatures and coordinates are real numbers,0
+W03 Cast to float,api_latitude,numeric text -> float64,0,,,W03,weather,change,temperatures and coordinates are real numbers,0
+W03 Cast to float,api_longitude,numeric text -> float64,0,,,W03,weather,change,temperatures and coordinates are real numbers,0
+W03 Cast to float,api_elevation,numeric text -> float64,0,,,W03,weather,change,temperatures and coordinates are real numbers,0
+W03 Cast to float,population_wiki,numeric text -> float64,0,,,W03,weather,change,temperatures and coordinates are real numbers,0
+W03 Cast to integer,geoname_id,numeric text -> nullable Int64,0,,,W03,weather,change,ids and counts stay whole numbers,0
+W03 Cast to integer,dem,numeric text -> nullable Int64,0,,,W03,weather,change,ids and counts stay whole numbers,0
+W03 Cast to integer,population_geonames,numeric text -> nullable Int64,0,,,W03,weather,change,ids and counts stay whole numbers,0
+W03 Cast to integer,api_utc_offset_seconds,numeric text -> nullable Int64,0,,,W03,weather,change,ids and counts stay whole numbers,0
+W04 Drop exact duplicate rows,row,a row cannot appear twice,0,,,W04,weather,reject,identical to an earlier row (all columns),0
+W04 Drop duplicate city + date,row,one row per city and day is the grain of this table,0,,,W04,weather,reject,same city and same date as a row kept above,0
+W05 Reject rows missing a required value,row,a weather row without its measurement cannot be used and cannot be imputed,0,,,W05,weather,reject,"time, geoname_id, a temperature or the precipitation is missing",0
+W06 Reject a day whose minimum is above its maximum,row,"the two values contradict each other, so one of them is wrong",0,,,W06,weather,reject,temperature_2m_min is above temperature_2m_max,0
+W06 Reject an impossible temperature,row,"a physically impossible value is a broken row, not an outlier to keep",0,,,W06,weather,reject,temperature outside the plausible range -30.0..55.0 C,0
+W06 Reject impossible precipitation,row,negative rain does not exist and a value that high is not this climate,0,,,W06,weather,reject,precipitation outside 0.0..300.0 mm in one day,0
+W07 Reject dates outside the weather year,row,the project uses exactly one year; another year is another dataset,0,,,W07,weather,reject,date outside 2024-01-01..2024-12-31,0
+W08 Reject weather for a city that is not clean,row,weather of a rejected city has no city to attach to and would break the join,0,WEATHER-04027 Al Mawşil al Jadīdah (99071),row written to data/rejected/ with reject_reason,W08,weather,reject,geoname_id is not in cities_clean.csv (city rejected or never selected),732
+W09 Re-derive the city column from cities_clean,city_name,city_name is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W09 Re-derive the city column from cities_clean,country_code,country_code is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W09 Re-derive the city column from cities_clean,latitude,latitude is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W09 Re-derive the city column from cities_clean,longitude,longitude is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W09 Re-derive the city column from cities_clean,dem,dem is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W09 Re-derive the city column from cities_clean,timezone,timezone is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W09 Re-derive the city column from cities_clean,population_geonames,population_geonames is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W09 Re-derive the city column from cities_clean,population_wiki,population_wiki is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W09 Re-derive the city column from cities_clean,match_method,match_method is copied from cities_clean.csv by geoname_id,0,,,W09,weather,change,the weather table repeats city attributes on every day; one copy must be the source of truth so the two tables cannot drift apart,0
+W10 Drop a redundant time zone column,api_timezone,drop only after proving it equals timezone on every row,13908,13908/13908 rows equal to timezone,column removed,W10,weather,drop_column,the city time zone is already a column; a second copy is one more place to disagree later,0
+W10 Drop a redundant time zone column,api_timezone_abbreviation,drop because api_utc_offset_seconds already carries the offset,13908,e.g. GMT+2 for 7200 s,column removed,W10,weather,drop_column,"an abbreviation like GMT+2 is a display form of the offset in seconds, which is kept as a number",0
+W11 Check every city has a full year,time,each city must have 366 distinct days,0,0 cities incomplete,all complete,W11,weather,validate,a partial year would bias any monthly or annual comparison,0
+W12 Flag a weather grid point far from its city,api_latitude,distance > 50.0 km is flagged,0,0 cities flagged,listed in reports/cities_review.csv,W12,weather,validate,the weather would describe a different place,0
+C15 Flag cities sharing one weather grid point,latitude,same api_latitude and api_longitude in the weather table,0,2 cities on a shared cell,listed in reports/cities_review.csv,C15,cities,flag,"two cities on one grid cell have identical weather, which is a fact to state, not an error to fix",0
+C16 Verify against the raw GeoNames record,geonameid,"every clean city compared with its raw GeoNames line on name, latitude, longitude, population, dem and timezone",0,38 of 38 cities match the raw record,no mismatch,C16,cities,validate,"the changelog must lead back to the raw file, not only to the previous stage",0
+W13 Verify against the raw Open-Meteo file,time,"every clean row compared with its raw daily value (max, min, mean, precipitation)",0,13908 of 13908 rows match the raw file,no mismatch,W13,weather,validate,"the changelog must lead back to the raw API response, not only to the previous stage",0
