@@ -113,7 +113,11 @@ def run():
                 "score":         1.0 if is_alias else round(similarity, 2)
             })
 
-    candidates = pd.DataFrame(rows).sort_values("score", ascending=False)
+    CAND_COLS = ["geoname_id", "geonames_name", "wiki_rank", "wiki_name",
+                 "country_code", "method", "score"]
+    # fixed columns so an empty `rows` still gives a table with columns
+    candidates = (pd.DataFrame(rows, columns=CAND_COLS)
+                  .sort_values("score", ascending=False))
     logging.info("%s candidate pairs", len(candidates))
     display(candidates)
 
@@ -130,7 +134,9 @@ def run():
         status = "accepted" if row.score >= ACCEPT else "needs_review"
         chosen.append({**row._asdict(), "status": status})
 
-    pairs = pd.DataFrame(chosen).drop(columns="Index")
+    PAIR_COLS = CAND_COLS + ["status"]
+    # fixed columns: drops the itertuples "Index" and keeps columns even if chosen == []
+    pairs = pd.DataFrame(chosen).reindex(columns=PAIR_COLS)
     display(pairs)
 
     manual = {}
@@ -141,7 +147,8 @@ def run():
     logging.info("%s", pairs["status"].value_counts().to_dict())
 
     accepted = pairs[pairs["status"] == "accepted"]
-    fuzzy_links = accepted[["geoname_id", "wiki_rank", "method", "score"]]
+    fuzzy_links = (accepted[["geoname_id", "wiki_rank", "method", "score"]]
+                   .astype({"geoname_id": "int64", "wiki_rank": "int64", "score": "float64"}))
 
     links = pd.concat([exact_links, fuzzy_links], ignore_index=True)
 
