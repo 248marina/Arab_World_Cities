@@ -1,0 +1,39 @@
+row_id,table,step_no,column,before,after
+CITY-0001,cities,C12,city_name_ascii,,Cairo
+CITY-0002,cities,C12,city_name_ascii,,Baghdad
+CITY-0003,cities,C12,city_name_ascii,,Alexandria
+CITY-0004,cities,C12,city_name_ascii,,Jeddah
+CITY-0005,cities,C12,city_name_ascii,,Giza
+CITY-0006,cities,C12,city_name_ascii,,Riyadh
+CITY-0007,cities,C12,city_name_ascii,,Dubai
+CITY-0008,cities,C12,city_name_ascii,,Casablanca
+CITY-0009,cities,C12,city_name_ascii,,Mogadishu
+CITY-0010,cities,C12,city_name_ascii,,Algiers
+CITY-0011,cities,C12,city_name_ascii,,Aleppo
+CITY-0013,cities,C12,city_name_ascii,,Khartoum
+CITY-0014,cities,C12,city_name_ascii,,Sanaa
+CITY-0015,cities,C12,city_name_ascii,,Beirut
+CITY-0016,cities,C12,city_name_ascii,,Omdurman
+CITY-0017,cities,C12,city_name_ascii,,Abu Dhabi
+CITY-0018,cities,C12,city_name_ascii,,Sharjah
+CITY-0019,cities,C12,city_name_ascii,,Mosul
+CITY-0020,cities,C12,city_name_ascii,,Rabat
+CITY-0021,cities,C12,city_name_ascii,,Erbil
+CITY-0022,cities,C12,city_name_ascii,,Makkah
+CITY-0023,cities,C12,city_name_ascii,,Damascus
+CITY-0024,cities,C12,city_name_ascii,,Basrah
+CITY-0025,cities,C12,city_name_ascii,,Tripoli
+CITY-0026,cities,C12,city_name_ascii,,Madinah
+CITY-0027,cities,C12,city_name_ascii,,Amman
+CITY-0028,cities,C12,city_name_ascii,,Dammam
+CITY-0030,cities,C12,city_name_ascii,,Shubra al Khaymah
+CITY-0031,cities,C12,city_name_ascii,,Karbala
+CITY-0032,cities,C12,city_name_ascii,,Sadr City
+CITY-0033,cities,C12,city_name_ascii,,Fes
+CITY-0034,cities,C12,city_name_ascii,,Nouakchott
+CITY-0035,cities,C12,city_name_ascii,,Aden
+CITY-0036,cities,C12,city_name_ascii,,Tangier
+CITY-0037,cities,C12,city_name_ascii,,Kirkuk
+CITY-0038,cities,C12,city_name_ascii,,Khartoum North
+CITY-0039,cities,C12,city_name_ascii,,Marrakesh
+CITY-0040,cities,C12,city_name_ascii,,Sale

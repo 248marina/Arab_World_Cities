@@ -24,20 +24,33 @@ No API key is needed. Set the team's real contact email in `config.yaml` (`http.
 download; the scraper refuses to run with the `team_XX@university.edu` placeholder.
 Wikipedia is downloaded **once** into `data/raw/`; every later run reads the saved copy.
 Scraping stage alone: `python src/scraping.py` (`--parse-only` re-runs only the parsing from the saved snapshot).
+Cleaning stage alone: `python src/cleaning.py`; its tests: `python tests/test_cleaning.py`.
 
 ## 4. Row counts
 Wikipedia (scraping stage): 46 rows in the table, 46 kept in `data/interim/wikipedia_cities.csv`, 0 rejected
 (`data/rejected/wikipedia_parse_rejected.csv`). All 46 population values parsed (`pop_parse_status = ok`).
-**TODO** GeoNames, Open-Meteo, merged and final counts, and how they reconcile.
+**TODO** GeoNames, Open-Meteo and merged counts, and how they reconcile.
+Cleaning stage: 40 city rows in, **38** kept in `data/interim/cities_clean.csv`, **2** rejected
+(`data/rejected/cities_rejected.csv`); 14,640 city-day rows in, **13,908** kept in
+`data/interim/weather_clean.csv`, **732** rejected (`data/rejected/weather_rejected.csv`).
+40 = 38 + 2, 14,640 = 13,908 + 732, and 13,908 = 366 days x 38 cities. The full accounting, and the reason
+for every rejected row, is in `reports/cleaning_policy.md`.
 
 ## 5. Key cleaning decisions
-Scraping and text part (more from the cleaning lead: **TODO**):
+Scraping and text part:
 1. **Population 0 is not a real value.** It means "unknown", so it becomes missing (`pop_parse_status = zero`).
 2. **The year is found by context** (in parentheses, "census", "est.", a "2020:" prefix) and removed before the number is read, so `2,020,000` stays a population and `(2020)` is a year.
 3. **Footnotes** (`[3]`, `[a]`, `*`) are removed from values and kept in `pop_footnotes`.
 4. **City proper vs metro** is never guessed: `pop_scope` is only filled when the cell says it.
 5. **Ranges** (`1.2-1.5 million`) use the midpoint and set `pop_range = True`.
 6. **City names are matched only inside the same country**, because names repeat across countries. The match key is `city_wiki_key` (lowercase, no accents, no leading al-/el-); GeoNames alternate names are also used as candidates (for example Mecca = Makkah, Fez = Fes).
+
+Cleaning part (every decision with its reason: `reports/cleaning_policy.md`):
+7. **Nothing is imputed.** A value the source did not give stays empty and is counted. `elevation` is empty for every city and is left empty; `dem` is a different measurement and is not substituted for it.
+8. **A no-data code is missing, not a number.** Population `0` and `dem = -9999` become missing. A column empty in 100% of the rows is dropped (`cc2`, `admin4_code`), unless empty itself means something (`population_wiki` = "not on the Wikipedia list").
+9. **Duplicates are removed with evidence.** Exact rows, a repeated `geoname_id`, a repeated country + name key, and a `PPLX` section of a populated place closer than 2 km to a city in the same country (Mosul's "new city", Ra's Bayrut next to Beirut). Distance alone never rejects: Rabat/Salé and Khartoum/Omdurman stay. Every dropped row keeps a `reject_reason` in `data/rejected/`.
+10. **A fuzzy name pair is trusted only above 0.85.** A pair between 0.60 and 0.85 keeps no Wikipedia population (`match_method = review_pending`) and is listed in `data/interim/cities_review.csv` for a human.
+11. **Every change is recorded twice**: `data/interim/cleaning_changelog.csv` (step, column, rows touched, before/after example) and `data/interim/cleaning_trace.csv` (every changed cell). Each output row carries a `row_id` and the `source_row` it came from, so any row can be traced back to its raw line. Steps `C16` and `W13` verify the clean rows against the raw GeoNames file and the raw Open-Meteo responses.
 
 ## 6. Figures
 **TODO** (6 figures made by the pipeline, one finding each).
@@ -53,6 +66,6 @@ Scraping and text part (more from the cleaning lead: **TODO**):
 | 1 | Files and profiling lead | `src/ingestion.py`, `src/profiling.py` |
 | 2 | API and integration lead | `src/API.py` (integration: **TODO**) |
 | 3 | Scraping and text lead | `src/scraping.py`, `src/text_features.py`, the `wikipedia:` section of `config.yaml` |
-| 4 | Cleaning lead | **TODO** |
+| 4 | Cleaning lead | `src/cleaning.py`, `tests/test_cleaning.py`, `reports/cleaning_policy.md`, the `cleaning:` section of `config.yaml` |
 | 5 | Dates and transformation lead | **TODO** |
 | 6 | Validation and publishing lead | **TODO** |

@@ -32,3 +32,16 @@ wikipedia:
   url: https://en.wikipedia.org/wiki/List_of_largest_cities_in_the_Arab_world
   raw_name: wikipedia_arab_cities      # the scraper adds _YYYY-MM-DD.html
   source_name: wikipedia
+
+cleaning:
+  # Cleaning lead (stage 4). These override the defaults in src/cleaning.py.
+  # Every one of them is explained in reports/cleaning_policy.md.
+  near_duplicate_km: 2.0        # same country + closer than this + one row a PPLX section = one urban place
+  review_pop_ratio: [0.5, 2.0]  # Wikipedia / GeoNames population ratio outside this band goes to a human
+  temperature_c: [-30.0, 55.0]  # physically possible daily temperature for this region
+  precipitation_mm: [0.0, 300.0]
+  days_per_city: 366            # a complete year in this dataset
+  max_grid_distance_km: 50.0    # Open-Meteo grid point further than this from the city = flag
+  fuzzy_accept: 0.85            # inherited from the integration stage, restated here
+  fuzzy_review: 0.60
+  max_snapshot_age_months: 12   # a raw snapshot older than this is re-downloaded, not cleaned

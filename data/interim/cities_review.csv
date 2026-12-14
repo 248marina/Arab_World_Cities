@@ -1,0 +1,8 @@
+row_id,geoname_id,city_name,country_code,flag,detail
+CITY-0001,360630,Cairo,EG,population_ratio_outlier,"Wikipedia 23200000 / GeoNames 9606916 = 2.41; the two sources probably count different things (city vs metro), values kept"
+CITY-0013,379252,Khartoum,SD,population_ratio_outlier,"Wikipedia 7400000 / GeoNames 1974647 = 3.75; the two sources probably count different things (city vs metro), values kept"
+CITY-0023,170654,Damascus,SY,population_ratio_outlier,"Wikipedia 4050000 / GeoNames 1569394 = 2.58; the two sources probably count different things (city vs metro), values kept"
+CITY-0027,250441,Amman,JO,population_ratio_outlier,"Wikipedia 6300000 / GeoNames 1275857 = 4.94; the two sources probably count different things (city vs metro), values kept"
+CITY-0028,110336,Dammam,SA,population_ratio_outlier,"Wikipedia 3000000 / GeoNames 1252523 = 2.4; the two sources probably count different things (city vs metro), values kept"
+CITY-0002,98182,Baghdad,IQ,shared_weather_grid,same Open-Meteo grid point as Sadr City (7802746): their weather rows are identical
+CITY-0032,7802746,Sadr City,IQ,shared_weather_grid,same Open-Meteo grid point as Baghdad (98182): their weather rows are identical
