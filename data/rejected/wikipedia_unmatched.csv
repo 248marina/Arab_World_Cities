@@ -1,0 +1,17 @@
+source_row,snapshot_file,wiki_rank,country,country_code,city_wiki,city_normalized,city_key,population_raw,population_wiki,pop_year,pop_scope,pop_approx,pop_range,pop_footnotes,pop_keywords,pop_parse_status,founding_raw,reject_reason
+8,wikipedia_arab_cities_2026-12-06.html,8,Kuwait,KW,Kuwait City,kuwait city,kuwait city,"4,825,000",4825000,,,False,False,,,ok,1613 CE,no GeoNames match among the selected cities
+15,wikipedia_arab_cities_2026-12-06.html,15,Tunisia,TN,Tunis,tunis,tunis,"2,775,000",2775000,,,False,False,,,ok,814 BCE,no GeoNames match among the selected cities
+17,wikipedia_arab_cities_2026-12-06.html,17,Qatar,QA,Doha,doha,doha,"2,700,000",2700000,,,False,False,,,ok,1823 CE,no GeoNames match among the selected cities
+21,wikipedia_arab_cities_2026-12-06.html,21,Palestine,PS,Gaza City,gaza city,gaza city,"1,990,000",1990000,,,False,False,,,ok,15th century BC,no GeoNames match among the selected cities
+26,wikipedia_arab_cities_2026-12-06.html,26,Oman,OM,Muscat,muscat,muscat,"1,700,000",1700000,,,False,False,,,ok,550 BCE,no GeoNames match among the selected cities
+27,wikipedia_arab_cities_2026-12-06.html,27,Algeria,DZ,Oran,oran,oran,"1,670,000",1670000,,,False,False,,,ok,AD 944,no GeoNames match among the selected cities
+28,wikipedia_arab_cities_2026-12-06.html,28,Bahrain,BH,Manama,manama,manama,"1,580,000",1580000,,,False,False,,,ok,1345 or earlier,no GeoNames match among the selected cities
+33,wikipedia_arab_cities_2026-12-06.html,33,Somalia,SO,Hargeisa,hargeisa,hargeisa,"1,401,000",1401000,,,False,False,,,ok,1860,no GeoNames match among the selected cities
+35,wikipedia_arab_cities_2026-12-06.html,35,Morocco,MA,Agadir,agadir,agadir,"1,300,000",1300000,,,False,False,,,ok,12th century,no GeoNames match among the selected cities
+36,wikipedia_arab_cities_2026-12-06.html,36,Yemen,YE,Taiz,taiz,taiz,"1,276,000",1276000,,,False,False,,,ok,first half of the 12th century CE,no GeoNames match among the selected cities
+38,wikipedia_arab_cities_2026-12-06.html,38,Tunisia,TN,Sousse,sousse,sousse,"1,200,000",1200000,,,False,False,,,ok,800–909,no GeoNames match among the selected cities
+41,wikipedia_arab_cities_2026-12-06.html,41,Jordan,JO,Irbid,irbid,irbid,"1,090,000",1090000,,,False,False,,,ok,"~3,200 BCE (possibly earlier)",no GeoNames match among the selected cities
+42,wikipedia_arab_cities_2026-12-06.html,42,Saudi Arabia,SA,Hofuf,hofuf,hofuf,"1,070,000",1070000,,,False,False,,,ok,1871,no GeoNames match among the selected cities
+43,wikipedia_arab_cities_2026-12-06.html,43,Iraq,IQ,Najaf,najaf,najaf,"1,070,000",1070000,,,False,False,,,ok,791 AD,no GeoNames match among the selected cities
+44,wikipedia_arab_cities_2026-12-06.html,44,United Arab Emirates,AE,Al Ain,al ain,ain,"1,060,000",1060000,,,False,False,,,ok,985 CE,no GeoNames match among the selected cities
+45,wikipedia_arab_cities_2026-12-06.html,45,Saudi Arabia,SA,Khamis Mushait,khamis mushait,khamis mushait,"1,050,000",1050000,,,False,False,,,ok,1760s,no GeoNames match among the selected cities

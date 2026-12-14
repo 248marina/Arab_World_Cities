@@ -1,0 +1,5 @@
+geoname_id,geonames_name,wiki_rank,wiki_name,country_code,method,score,status
+104515,Makkah,16,Mecca,SA,alias,1.0,accepted
+109223,Madinah,30,Medina,SA,alias,1.0,accepted
+2548885,Fes,34,Fez,MA,alias,1.0,accepted
+99532,Basrah,25,Basra,IQ,alias,1.0,accepted
