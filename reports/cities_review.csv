@@ -1,4 +1,10 @@
 row_id,geoname_id,city_name,country_code,flag,detail
+CITY-0005,360995,Giza,EG,nearby_larger_city,"7.1 km from Cairo (CITY-0001, PPLC, 9606916 people); kept: own GeoNames record (PPLA, 4367343 people), not a PPLX section, so the rejection rule does not apply"
+CITY-0016,365137,Omdurman,SD,nearby_larger_city,"11.9 km from Khartoum (CITY-0013, PPLC, 1974647 people); kept: own GeoNames record (PPL, 1849659 people), not a PPLX section, so the rejection rule does not apply"
+CITY-0030,349076,Shubrā al Khaymah,EG,nearby_larger_city,"6.9 km from Cairo (CITY-0001, PPLC, 9606916 people); 13.5 km from Giza (CITY-0005, PPLA, 4367343 people); kept: own GeoNames record (PPLA2, 1240289 people), not a PPLX section, so the rejection rule does not apply"
+CITY-0032,7802746,Sadr City,IQ,nearby_larger_city,"7.6 km from Baghdad (CITY-0002, PPLC, 7216000 people); kept: own GeoNames record (PPL, 1211849 people), not a PPLX section, so the rejection rule does not apply"
+CITY-0038,379251,Khartoum North,SD,nearby_larger_city,"6.1 km from Omdurman (CITY-0016, PPL, 1849659 people); 10.8 km from Khartoum (CITY-0013, PPLC, 1974647 people); kept: own GeoNames record (PPL, 1012211 people), not a PPLX section, so the rejection rule does not apply"
+CITY-0040,2537763,Salé,MA,nearby_larger_city,"5.4 km from Rabat (CITY-0020, PPLC, 1655753 people); kept: own GeoNames record (PPL, 972299 people), not a PPLX section, so the rejection rule does not apply"
 CITY-0001,360630,Cairo,EG,population_ratio_outlier,"Wikipedia 23200000 / GeoNames 9606916 = 2.41; the two sources probably count different things (city vs metro), values kept"
 CITY-0013,379252,Khartoum,SD,population_ratio_outlier,"Wikipedia 7400000 / GeoNames 1974647 = 3.75; the two sources probably count different things (city vs metro), values kept"
 CITY-0023,170654,Damascus,SY,population_ratio_outlier,"Wikipedia 4050000 / GeoNames 1569394 = 2.58; the two sources probably count different things (city vs metro), values kept"

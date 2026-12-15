@@ -1,4 +1,4 @@
-# Cleaning policy and run report - Project 13 (generated 2026-12-14 15:17 UTC)
+# Cleaning policy and run report - Project 13 (generated 2026-12-15 21:15 UTC)
 
 Written by `src/cleaning.py`. The policy below is the code: the same constants decide what the stage does, and every number in this file comes from the last run.
 
@@ -16,11 +16,13 @@ Written by `src/cleaning.py`. The policy below is the code: the same constants d
 | `data/interim/weather_clean.csv` | 13908 | one row per city and day |
 | `data/rejected/cities_rejected.csv` | 2 | one row per dropped city |
 | `data/rejected/weather_rejected.csv` | 732 | one row per dropped day |
-| `reports/cleaning_changelog.csv` | 81 | one row per step |
-| `reports/cleaning_trace.csv` | 38 | one row per changed cell |
-| `reports/cities_review.csv` | 7 | one row per item for a human |
+| `reports/cleaning_changelog.csv` | 82 | one row per step |
+| `reports/cleaning_trace.csv` | 38 | one row per cell a step wrote, copies included |
+| `reports/cities_review.csv` | 13 | one row per item for a human |
 
 `data/interim/` holds only the cleaned data. The changelog, the per-cell trace and the review list are audit documents and live in `reports/`.
+
+`reports/cleaning_changelog.csv` **is** the `cleaning_changelog.csv` deliverable the course brief names for this role: one file, in `reports/`, with the brief's columns first. There is no second copy anywhere in the repository, and nothing in `data/interim/` is a changelog.
 
 ## 2. Missing values
 
@@ -77,7 +79,7 @@ Missing values left in the clean files (measured, not estimated):
 
 The rule this stage enforces: **the raw snapshot must be at most 12 months (365 days) old**, and every weather row must fall inside the configured weather year. A value that is older than that is not cleaned, it is re-downloaded.
 
-- GeoNames snapshot: `2026-12-02T23:57:49Z` in `data/raw/MANIFEST.csv`, **11 days old at this run** -> acceptable.
+- GeoNames snapshot: `2026-12-02T23:57:49Z` in `data/raw/MANIFEST.csv`, **12 days old at this run** -> acceptable.
 
 Two things that are deliberately **not** freshness tests:
 
@@ -108,6 +110,30 @@ What fired in this run:
 | W04 | Drop exact duplicate rows | 0 |
 | W04 | Drop duplicate city + date | 0 |
 
+### 4.1 Why some suburbs were dropped and others were kept
+
+This is the only rule that can drop a place for being part of another city, and it needs both halves of its evidence: a `PPLX` feature code (a section of a populated place) **and** a distance under 2.0 km, in the same country. Rows that met both halves in this run:
+
+| row_id | city | feature_code | why it was rejected |
+|---|---|---|---|
+| CITY-0012 | Al Mawşil al Jadīdah | PPLX | same urban place as Mosul (CITY-0019, 1.2 km away, feature_code PPLA); this row is a PPLX section, not an independent city |
+| CITY-0029 | Ra’s Bayrūt | PPLX | same urban place as Beirut (CITY-0015, 1.8 km away, feature_code PPLC); this row is a PPLX section, not an independent city |
+
+Places that read like a suburb of a bigger city but do not meet the rule stay in the table, because neither half of the evidence is there: each is its own GeoNames record with its own population, none is a `PPLX` section, and none is inside the distance above. They carry the flag `nearby_larger_city` in `reports/cities_review.csv`:
+
+| row_id | city | country | distance, and why it was kept |
+|---|---|---|---|
+| CITY-0005 | Giza | EG | 7.1 km from Cairo (CITY-0001, PPLC, 9606916 people); kept: own GeoNames record (PPLA, 4367343 people), not a PPLX section, so the rejection rule does not apply |
+| CITY-0016 | Omdurman | SD | 11.9 km from Khartoum (CITY-0013, PPLC, 1974647 people); kept: own GeoNames record (PPL, 1849659 people), not a PPLX section, so the rejection rule does not apply |
+| CITY-0030 | Shubrā al Khaymah | EG | 6.9 km from Cairo (CITY-0001, PPLC, 9606916 people); 13.5 km from Giza (CITY-0005, PPLA, 4367343 people); kept: own GeoNames record (PPLA2, 1240289 people), not a PPLX section, so the rejection rule does not apply |
+| CITY-0032 | Sadr City | IQ | 7.6 km from Baghdad (CITY-0002, PPLC, 7216000 people); kept: own GeoNames record (PPL, 1211849 people), not a PPLX section, so the rejection rule does not apply |
+| CITY-0038 | Khartoum North | SD | 6.1 km from Omdurman (CITY-0016, PPL, 1849659 people); 10.8 km from Khartoum (CITY-0013, PPLC, 1974647 people); kept: own GeoNames record (PPL, 1012211 people), not a PPLX section, so the rejection rule does not apply |
+| CITY-0040 | Salé | MA | 5.4 km from Rabat (CITY-0020, PPLC, 1655753 people); kept: own GeoNames record (PPL, 972299 people), not a PPLX section, so the rejection rule does not apply |
+
+The flag is not a rejection and not a recommendation: whether a suburb belongs in the project's city list is a decision for the analysis, and dropping it here would make that decision silently. Giza, Shubrā al Khaymah, Sadr City and Khartoum North are the four a reader is most likely to ask about; Omdurman and Salé are the same case and carry the same flag. Every one of them keeps its own row, its own `row_id` and its own population.
+
+One consequence that belongs next to this decision: Baghdad and Sadr City fall on one Open-Meteo grid cell, so their 366 weather rows are identical (flag `shared_weather_grid` in the same file). Comparing their weather compares one grid point with itself, which is how the API works, not a cleaning defect.
+
 ## 5. Fuzzy matching: which names are trusted
 
 The matching itself happens in the integration stage (`src/integration.py`), which compares the city names of the two sources **inside the same country only** and scores each candidate pair with `difflib.SequenceMatcher` on a normalized key (lowercase, no accents, no leading `al-`), plus a direct alias test against the GeoNames alternate names (Mecca = Makkah).
@@ -119,6 +145,15 @@ The matching itself happens in the integration stage (`src/integration.py`), whi
 This stage is the gate: it re-reads `city_match_review.csv` on every run and takes back any pair whose status is not `accepted`, so a doubtful match cannot enter the clean table because someone forgot to look at it.
 
 Pairs by status in this run: **accepted**: 4.
+
+**On this data the gate never fired, and that is worth stating plainly.** The rule is enforced and tested; this dataset gave it nothing to decide.
+
+- The 4 pairs on record are all `alias` at score 1.0: the GeoNames name is literally one of the Wikipedia name's alternatives (Mecca = Makkah), so no accepted match came from the similarity score.
+- Pairs in the 0.6-0.85 band, among the 17 same-country pairs that needed a similarity score: **0**. The band is empty, so no clean row carries `match_method = review_pending` and `cities_review.csv` holds no `fuzzy_match_pending` item.
+- The highest score between two different cities among those pairs is **0.50** (Karbala / Basra, IQ), below the 0.6 floor.
+- Scored without that restriction - every same-country pair of different names, including rows that already have an exact match - the highest is **0.73** (Khartoum North / Khartoum, SD). Those are two different cities, not two spellings of one, and the pair never becomes a candidate: the integration stage only compares the rows that have no exact match on either side. It is the kind of false positive the band exists to catch.
+
+So this dataset contains no Assiut/Asyut-style case: no pair close enough to look like two spellings of one city, but too weak to accept. The gate is still applied on every run (step `C11` takes back any pair whose status is not `accepted`), and it is covered by `tests/test_cleaning.py::test_unreviewed_fuzzy_pair_is_not_trusted`, which injects a `needs_review` pair and asserts that the Wikipedia population is not attached, that `match_method` becomes `review_pending`, and that the `fuzzy_match_pending` flag is raised. The rule is therefore tested but unexercised here, and this document has no worked example of such a match to show.
 
 ## 6. Rows that were dropped
 
@@ -156,7 +191,21 @@ Weather rows dropped, by reason:
 
 ## 8. Changelog: every step, its column, its rows, its example
 
-`reports/cleaning_changelog.csv` has one row per step, including the steps that found nothing (`rows_affected` 0), in the course brief's column order: `step`, `column`, `rule`, `rows_affected`, `before`, `after`, then the extra columns the audit needs. `kind` says what happened: `change` (cells rewritten), `reject` (rows dropped), `drop_column`, `derive` (column added), `flag` (sent to a human), `validate` (check only), `decision` (documented, nothing changed).
+`reports/cleaning_changelog.csv` is the changelog deliverable of this stage: one row per step, including the steps that found nothing (`rows_affected` 0), in the course brief's column order (`step`, `column`, `rule`, `rows_affected`, `before`, `after`) followed by the extra columns the audit needs. `kind` says what happened: `change` (cells rewritten), `reject` (rows dropped), `drop_column`, `derive` (column added), `flag` (sent to a human), `validate` (check only), `decision` (documented, nothing changed).
+
+**`rows_affected` and the trace count different things, and step `C12` is where the difference shows.** `rows_affected` counts the rows whose value the step actually changed. `reports/cleaning_trace.csv` records every cell a step wrote, copies included. `C12` fills the new `city_name_ascii` column on all 38 rows, so the trace holds **38** lines for it, but only **2** of those writes changed anything: in every other row the ASCII form is exactly the source spelling, so the write is a copy. The two that are not copies: `Shubrā al Khaymah` -> `Shubra al Khaymah`; `Salé` -> `Sale`.
+
+Both numbers are right. A reader who counts trace lines and compares them with `rows_affected` is seeing this difference, not a discrepancy. Steps that stamp an id (`C01`, `W01`) or drop a column (`C08`, `W10`) show a row count and no trace lines at all, because no cell value changed: a column appeared or disappeared. The table below gives both numbers for every step that wrote or counted something:
+
+| step | what | rows_affected | trace lines |
+|---|---|---|---|
+| C01 | Stamp row identity | 40 | 0 |
+| C08 | Drop column empty for every row | 40 | 0 |
+| C12 | Add ASCII city name | 2 | 38 |
+| W01 | Stamp row identity | 14640 | 0 |
+| W10 | Drop a redundant time zone column | 13908 | 0 |
+
+The full changelog, step by step:
 
 | step | what | kind | column | rows affected | rows rejected | example before -> after |
 |---|---|---|---|---|---|---|
@@ -192,6 +241,7 @@ Weather rows dropped, by reason:
 | C09 | Drop duplicate geoname_id | reject | row | 0 | 0 |  |
 | C09 | Drop duplicate country + name key | reject | row | 0 | 0 |  |
 | C10 | Reject near-duplicate urban places | reject | row | 0 | 2 | CITY-0012 Al Mawşil al Jadīdah (99071) -> row written to data/rejected/ with its reason |
+| C10 | Flag suburbs kept in the table | flag | latitude | 0 | 0 | 6 cities flagged -> listed in reports/cities_review.csv |
 | C11 | Check every fuzzy pair is accepted | validate | match_method | 0 | 0 |  |
 | C12 | Add ASCII city name | change | city_name_ascii | 2 | 0 | Shubrā al Khaymah (source spelling) -> Shubra al Khaymah (added column) |
 | C13 | Reject impossible coordinates | reject | row | 0 | 0 |  |
@@ -242,25 +292,55 @@ Weather rows dropped, by reason:
 | C16 | Verify against the raw GeoNames record | validate | geonameid | 0 | 0 | 38 of 38 cities match the raw record -> no mismatch |
 | W13 | Verify against the raw Open-Meteo file | validate | time | 0 | 0 | 13908 of 13908 rows match the raw file -> no mismatch |
 
-## 9. Tracing a random row
+## 9. Tracing a row end to end
 
-`reports/cleaning_trace.csv` has one row per changed cell: `row_id`, `step_no`, `column`, `before`, `after`. A row with no line there was not changed by any step, which is itself the answer. Three worked examples from this run:
+`reports/cleaning_trace.csv` has one row per cell a step wrote: `row_id`, `table`, `step_no`, `column`, `before`, `after`. A row with no line there was not written by any step, which is itself an answer: its values are the input's values. Below: one real row traced from its `row_id` back to its input line, through the trace, to its clean output; then the same chain for a row that was dropped; then the commands that trace any row.
 
-**A. No cleaning step rewrote a value in this run.** The changelog lists every step with `rows_touched`, and on this data they are all 0: the only cells written are the two derived ones below. That is the finding, not a gap in the audit: the data arrived with its values intact, and what it needed was duplicate removal, redundant columns dropped, and a policy for what stays empty.
+**A. One real row, traced end to end: `CITY-0030` (Shubrā al Khaymah)**
 
-**B. A row no cleaning step touched: `CITY-0001`** (input line 1). It has no line in the trace file for any data column, which is the proof that nothing was rewritten. Compared cell by cell with its input line: **24 of 24 data columns are identical**, none differ. The two added cells are `city_name_ascii` = Cairo and `row_id` = CITY-0001.
+*1. Start at the output.* `CITY-0030` is a row of `data/interim/cities_clean.csv`. Its `source_row` is **30**: it is data row 30 of `data/interim/cities_integrated.csv` (file line 31, because line 1 is the header).
 
-**C. A row that was dropped: `CITY-0012`** (input line 12, Al Mawşil al Jadīdah / 99071)
+*2. The input line.* `data/interim/cities_integrated.csv` data row 30 holds the same row before cleaning. Of its 24 data columns, **24 are identical to the output**, none differ. The cells that matter for this trace:
 
-- step: `C10`
-- reason: same urban place as Mosul (CITY-0019, 1.2 km away, feature_code PPLA); this row is a PPLX section, not an independent city
-- where it went: `data/rejected/`, with the whole row, so it can be inspected or restored
+| column | input data row 30 | clean `CITY-0030` |
+|---|---|---|
+| geoname_id | 349076 | 349076 |
+| city_name | Shubrā al Khaymah | Shubrā al Khaymah |
+| feature_code | PPLA2 | PPLA2 |
+| country_code | EG | EG |
+| population_geonames | 1240289 | 1240289 |
+| timezone | Africa/Cairo | Africa/Cairo |
+| match_method | (empty) | (empty) |
+| city_name_ascii | (not in the input) | Shubra al Khaymah |
 
-The full chain for any row: `row_id` in the clean file -> `source_row` (the line in the input file) -> `reports/cleaning_trace.csv` for every cell that changed -> `data/rejected/` if it is not in the clean file. Steps `C16` and `W13` in the changelog close the last link: every clean city was compared with its raw GeoNames line, and every clean city-day with the raw Open-Meteo response it came from.
+*3. The trace entries.* Filtering `reports/cleaning_trace.csv` on `row_id = CITY-0030` gives 1 line, one per cell a step wrote:
+
+| step | column | before | after |
+|---|---|---|---|
+| C12 | city_name_ascii | (empty) | Shubra al Khaymah |
+
+*4. The result.* The write is not a copy: `city_name` keeps the source spelling Shubrā al Khaymah, and `city_name_ascii` is Shubra al Khaymah. The row is in `data/interim/cities_clean.csv` with `row_id` = `CITY-0030` and `source_row` = 30, and step `C16` compared it cell by cell with its raw GeoNames record (section 8), so the chain reaches the original file, not only the previous stage.
+
+**B. The same chain for a dropped row: `CITY-0012`**
+
+- the output: there is no `CITY-0012` in `data/interim/cities_clean.csv`. The whole row is in `data/rejected/cities_rejected.csv`
+- its `source_row` is **12**, so its input line is `data/interim/cities_integrated.csv` line 13 (Al Mawşil al Jadīdah, geoname_id 99071)
+- the step that dropped it: `C10`
+- the reason, as written on the row: same urban place as Mosul (CITY-0019, 1.2 km away, feature_code PPLA); this row is a PPLX section, not an independent city
+- nothing is deleted: the row keeps every column it arrived with, so it can be read, checked against its input line, or put back
+
+**C. The same trace for any row.** Four commands, from the repository root:
+
+1. `row_id` -> `source_row`: `grep '^CITY-0030,' data/interim/cities_clean.csv` (or `data/rejected/cities_rejected.csv` when the row is not in the clean file).
+2. `source_row` -> the input line: `sed -n '31p' data/interim/cities_integrated.csv` (add 1 to `source_row` for the header).
+3. the cells a step wrote: `grep '^CITY-0030,' reports/cleaning_trace.csv`.
+4. the step, its rule and its count: the same `step_no` in `reports/cleaning_changelog.csv`, or the table in section 8.
+
+Steps `C16` and `W13` close the last link: every clean city was compared with its raw GeoNames line, and every clean city-day with the raw Open-Meteo response it came from.
 
 ## 10. What this stage does not fix
 
 - **The Wikipedia population year is unknown** (the page states none). The comparison between `population_geonames` and `population_wiki` is kept, with that caveat, and the ratio outliers are in `cities_review.csv` instead of being averaged away.
 - **`elevation` is empty for every city.** `dem` is a different measurement and is not substituted; the elevation comparison the project asks for has to use `dem` and say so.
 - **Two cities can share one weather grid cell** (see the `shared_weather_grid` flags). Their weather is identical; that is how the API works, not a cleaning defect.
-- **Suburbs are in the table** when GeoNames ranks them by population (Giza, Shubra al Khaymah, Sadr City). They are flagged, not dropped: dropping them would change the project's city list, which is not the cleaning lead's decision.
+- **Suburbs stay in the table.** A place that sits near a larger city but is not a `PPLX` section is kept and flagged `nearby_larger_city` (section 4.1), not dropped: whether it belongs in the city list is the analysis's decision, not the cleaning lead's.

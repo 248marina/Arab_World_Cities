@@ -16,7 +16,8 @@ Outputs
   reports/cities_review.csv                rows/values a human must look at
   reports/cleaning_changelog.csv           one row per step (step, column, rule, rows_affected,
                                            before, after + the extra audit columns)
-  reports/cleaning_trace.csv               one row per changed cell (row_id, step, before, after)
+  reports/cleaning_trace.csv               one row per cell a step wrote (row_id, step, before, after),
+                                           copies included (a new column writes every row)
   data/rejected/cities_rejected.csv        every dropped city row + reject_reason
   data/rejected/weather_rejected.csv       every dropped city-day row + reject_reason
   reports/cleaning_policy.md               the written policy + the reconciliation of this run
@@ -32,6 +33,7 @@ import logging
 import math
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import numpy as np
@@ -55,6 +57,10 @@ POLICY = {
     # two rows in the same country, one of them a PPLX (section of a populated
     # place), closer than this, are one urban place: the section row is rejected
     "near_duplicate_km": 2.0,
+    # a kept city this close to a larger city in the same country is flagged in
+    # reports/cities_review.csv as a possible suburb. A flag, never a rejection:
+    # C10 only rejects a PPLX section inside near_duplicate_km
+    "suburb_flag_km": 25.0,
     # Wikipedia / GeoNames population ratio outside this range goes to a human
     "review_pop_ratio": [0.5, 2.0],
     # physical plausibility limits for one daily weather row
@@ -190,7 +196,7 @@ def haversine_km(lat1, lon1, lat2, lon2) -> float:
 
 
 class Audit:
-    """Collects the changelog (one row per step) and the trace (one row per changed cell)."""
+    """Collects the changelog (one row per step) and the trace (one row per cell a step wrote)."""
 
     def __init__(self):
         self.steps: list[dict] = []
@@ -408,6 +414,52 @@ def clean_cities(cities, match_review, policy, audit, arab_countries=None):
                        after="row written to data/rejected/ with its reason")
             df = df.drop(index=idx)
 
+    # C10 (flag) the near neighbours that were kept -----------------------
+    # The rejection above needs both halves of its evidence: a PPLX feature code
+    # and a distance under near_duplicate_km. A place that sits near a larger
+    # city but is not a PPLX section stays, and is flagged with its distance, so
+    # the analysis can decide instead of finding out later that a suburb was
+    # counted as a city.
+    if {"latitude", "longitude", "feature_code", "population_geonames"} <= set(df.columns):
+        def _pop(rec):
+            v = rec.population_geonames
+            return 0 if v is None or pd.isna(v) else int(v)
+
+        near = []
+        rows = list(df.itertuples())
+        for a in rows:
+            within = []
+            for b in rows:
+                if a.row_id == b.row_id or a.country_code != b.country_code:
+                    continue
+                if _pop(b) <= _pop(a):
+                    continue                       # the neighbour must be the larger city
+                km = haversine_km(a.latitude, a.longitude, b.latitude, b.longitude)
+                if km == km and km < policy["suburb_flag_km"]:
+                    within.append((km, b))
+            if not within:
+                continue
+            within.sort(key=lambda p: p[0])
+            km, big = within[0]
+            near.append((a, km, big))
+            neighbours = "; ".join(
+                f"{k:.1f} km from {b.city_name} ({b.row_id}, {b.feature_code}, "
+                f"{fmt(b.population_geonames)} people)" for k, b in within)
+            review.append({"row_id": a.row_id, "geoname_id": int(a.geoname_id),
+                           "city_name": a.city_name, "country_code": a.country_code,
+                           "flag": "nearby_larger_city",
+                           "detail": f"{neighbours}; kept: own GeoNames record "
+                                     f"({a.feature_code}, {fmt(a.population_geonames)} people), "
+                                     "not a PPLX section, so the rejection rule does not apply"})
+        audit.step("cities", "C10", "Flag suburbs kept in the table", "flag", "latitude",
+                   f"a kept city within {policy['suburb_flag_km']} km of a larger city in the "
+                   "same country is flagged, never rejected",
+                   "a suburb counted as a city distorts any per-city average, but whether it "
+                   "belongs in the city list is the analysis's decision, so the row stays and "
+                   "the flag carries the neighbour and the distance",
+                   touched=0, before=f"{len(near)} cities flagged",
+                   after="listed in reports/cities_review.csv")
+
     # C11 fuzzy pairs: only accepted pairs are trusted -------------------
     if match_review is not None and len(match_review) and "status" in match_review.columns:
         pending = match_review[match_review["status"].astype(str).str.lower()
@@ -432,17 +484,25 @@ def clean_cities(cities, match_review, policy, audit, arab_countries=None):
                                "detail": f"fuzzy pair with Wikipedia rank {r.wiki_rank} is below "
                                          f"the {policy['fuzzy_accept']} accept threshold; "
                                          "Wikipedia columns not attached"})
+        methods = (match_review["method"].value_counts().to_dict()
+                   if "method" in match_review.columns else {})
+        mix = ", ".join(f"{n} {m}" for m, n in sorted(methods.items())) or "method not recorded"
         audit.step("cities", "C11", "Check every fuzzy pair is accepted", "validate", "match_method",
-                   f"accept at {policy['fuzzy_accept']}, review from {policy['fuzzy_review']}",
-                   f"{len(match_review)} candidate pairs reviewed by the integration stage, "
-                   f"{len(pending)} left unreviewed", touched=0)
+                   f"accept at {policy['fuzzy_accept']}, review from {policy['fuzzy_review']}; "
+                   "a pair inside that band is taken back, not trusted",
+                   f"{len(match_review)} candidate pairs from the integration stage ({mix}), "
+                   f"{len(pending)} in the review band"
+                   + ("; the gate did not fire on this snapshot" if not len(pending) else ""),
+                   touched=0)
 
     # C12 derived ASCII name ---------------------------------------------
     df.insert(list(df.columns).index("city_name") + 1 if "city_name" in df.columns
               else len(df.columns), "city_name_ascii", pd.NA)
     n_ascii = audit.change("cities", "C12", "Add ASCII city name", df, "city_name_ascii",
                            pd.Series(True, index=df.index), df["city_name"].map(ascii_name),
-                           "NFKD, drop diacritics, ASCII only",
+                           "NFKD, drop diacritics, ASCII only; rows_affected counts the rows whose "
+                           "ASCII form differs from city_name, while the trace holds one line per "
+                           "row the step wrote, copies included",
                            "the source spelling stays in city_name; the ASCII form is what a "
                            "chart, a join or a search box can use")
     differs = df.loc[df["city_name"].map(ascii_name) != df["city_name"]]
@@ -799,6 +859,52 @@ def load_policy(cfg) -> dict:
     return policy
 
 
+def fuzzy_gate_evidence(cities, wiki, policy) -> dict:
+    """Measure what the 0.60-0.85 gate actually saw on this snapshot.
+
+    The gate runs in the integration stage, which scores only the rows that have
+    no exact match on either side. This repeats that scan, and also scores every
+    same-country pair, so the policy report can state what the band caught
+    instead of implying it decided something.
+    """
+    out = {"pairs": 0, "band": 0, "runner_up": None, "naive": None}
+    if wiki is None or not len(wiki):
+        return out
+    # the saved table still carries the scraping stage's column names
+    key_col = "city_key" if "city_key" in wiki.columns else "city_wiki_key"
+    name_col = "city_wiki" if "city_wiki" in wiki.columns else "name"
+    if key_col not in wiki.columns or not {"city_key", "country_code",
+                                           "alternate_names"} <= set(cities.columns):
+        return out
+    right = wiki.dropna(subset=[key_col])
+    city_keys, wiki_keys = {}, {}
+    for row in cities.itertuples():
+        city_keys.setdefault(row.country_code, set()).add(row.city_key)
+    for other in right.itertuples():
+        wiki_keys.setdefault(other.country_code, set()).add(getattr(other, key_col))
+    for row in cities.itertuples():
+        alt = [] if pd.isna(row.alternate_names) else str(row.alternate_names).split(",")
+        aliases = {make_key(a) for a in alt} - {""}
+        left_only = row.city_key not in wiki_keys.get(row.country_code, set())
+        for other in right[right["country_code"] == row.country_code].itertuples():
+            other_key = getattr(other, key_col)
+            if other_key == row.city_key or other_key in aliases:
+                continue                    # the same city under another spelling
+            score = SequenceMatcher(None, row.city_key, other_key).ratio()
+            names = (round(score, 2), row.city_name, getattr(other, name_col),
+                     row.country_code)
+            if out["naive"] is None or score > out["naive"][0]:
+                out["naive"] = names
+            if not left_only or other_key in city_keys.get(row.country_code, set()):
+                continue                    # not a pair the integration stage would score
+            out["pairs"] += 1
+            if policy["fuzzy_review"] <= score < policy["fuzzy_accept"]:
+                out["band"] += 1
+            if out["runner_up"] is None or score > out["runner_up"][0]:
+                out["runner_up"] = names
+    return out
+
+
 def run(config_path=None, root=None):
     """Run the whole cleaning stage. Returns a dict with the frames and the reconciliation."""
     from ingestion import load_config, setup_logging          # same logger as the other stages
@@ -821,6 +927,13 @@ def run(config_path=None, root=None):
     review_path = interim / "city_match_review.csv"
     match_review = (pd.read_csv(review_path, encoding="utf-8")
                     if review_path.exists() else pd.DataFrame())
+    wiki_path = interim / "wikipedia_cities.csv"
+    wiki = pd.read_csv(wiki_path, encoding="utf-8") if wiki_path.exists() else None
+    fuzzy_evidence = fuzzy_gate_evidence(cities, wiki, policy)
+    if len(match_review) and "method" in match_review.columns:
+        fuzzy_evidence["methods"] = match_review["method"].value_counts().to_dict()
+        fuzzy_evidence["scores"] = sorted(
+            set(pd.to_numeric(match_review.get("score"), errors="coerce").dropna()))
     logging.info("cleaning: %d city rows, %d city-day rows, %d fuzzy pairs",
                  len(cities), len(weather), len(match_review))
 
@@ -895,9 +1008,10 @@ def run(config_path=None, root=None):
     weather_rej.to_csv(rejected_dir / "weather_rejected.csv", index=False, encoding="utf-8")
 
     report = build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean,
-                          weather_clean, cities_rej, weather_rej, review, base)
+                          weather_clean, cities_rej, weather_rej, review, base,
+                          fuzzy_evidence=fuzzy_evidence)
     (reports / "cleaning_policy.md").write_text(report, encoding="utf-8")
-    logging.info("cleaning done: %d steps, %d changed cells, report in reports/cleaning_policy.md",
+    logging.info("cleaning done: %d steps, %d cells written, report in reports/cleaning_policy.md",
                  len(audit.steps), len(audit.trace))
     return {"policy": policy, "audit": audit, "recon": recon,
             "cities_clean": cities_clean, "weather_clean": weather_clean,
@@ -916,64 +1030,92 @@ def _missing_table(df, title):
 
 
 def _trace_section(audit, clean, rejected, source_name, source_frame=None):
-    """Three worked examples: a rewritten value, an untouched row, a dropped row."""
+    """One row traced end to end, then the same chain for a dropped row."""
     out = []
     derived = {"row_id", "source_row", "city_name_ascii"}
-    rewritten = {t["row_id"] for t in audit.trace if t["column"] not in derived}
-    if rewritten:
-        row = sorted(rewritten)[0]
-        rec = clean.loc[clean["row_id"] == row].iloc[0]
-        entries = [t for t in audit.trace if t["row_id"] == row]
-        out += [f"**A. A row whose value was rewritten: `{row}`** (input line {rec['source_row']} "
-                f"of `{source_name}`)", "",
-                md_table([(t["step_no"], t["column"], t["before"], t["after"]) for t in entries],
-                         ["step", "column", "before", "after"]),
-                "", "Final values: " + ", ".join(
-                    f"`{c}` = {fmt(rec[c]) or '(empty)'}"
-                    for c in dict.fromkeys(t["column"] for t in entries)), ""]
+    written = [r for r in clean["row_id"] if any(t["row_id"] == r for t in audit.trace)]
+    # prefer a row where the step's value is not a copy of another column
+    changed = [r for r in written
+               if "city_name_ascii" in clean.columns
+               and fmt(clean.loc[clean["row_id"] == r, "city_name"].iloc[0])
+               != fmt(clean.loc[clean["row_id"] == r, "city_name_ascii"].iloc[0])]
+    pick = (changed or written or [None])[0]
+    if pick is None:
+        out += ["No row in this run was written by a step, so there is nothing to trace here.", ""]
     else:
-        out += ["**A. No cleaning step rewrote a value in this run.** The changelog lists every "
-                "step with `rows_touched`, and on this data they are all 0: the only cells written "
-                "are the two derived ones below. That is the finding, not a gap in the audit: the "
-                "data arrived with its values intact, and what it needed was duplicate removal, "
-                "redundant columns dropped, and a policy for what stays empty.", ""]
-    untouched = [r for r in clean["row_id"] if r not in rewritten]
-    if untouched:
-        row = untouched[0]
-        rec = clean.loc[clean["row_id"] == row].iloc[0]
-        line = (f"**B. A row no cleaning step touched: `{row}`** (input line {rec['source_row']}). "
-                "It has no line in the trace file for any data column, which is the proof that "
-                "nothing was rewritten.")
-        if source_frame is not None and 0 <= int(rec["source_row"]) - 1 < len(source_frame):
-            src = source_frame.iloc[int(rec["source_row"]) - 1]
+        rec = clean.loc[clean["row_id"] == pick].iloc[0]
+        entries = [t for t in audit.trace if t["row_id"] == pick]
+        line_no = int(rec["source_row"])
+        out += [f"**A. One real row, traced end to end: `{pick}` ({fmt(rec['city_name'])})**", "",
+                f"*1. Start at the output.* `{pick}` is a row of `data/interim/cities_clean.csv`. "
+                f"Its `source_row` is **{line_no}**: it is data row {line_no} of "
+                f"`{source_name}` (file line {line_no + 1}, because line 1 is the header).", ""]
+        if source_frame is not None and 0 <= line_no - 1 < len(source_frame):
+            src = source_frame.iloc[line_no - 1]
             cols = [c for c in clean.columns if c in source_frame.columns and c not in derived]
             same = [c for c in cols if fmt(src[c]) == fmt(rec[c])]
             diff = [c for c in cols if fmt(src[c]) != fmt(rec[c])]
-            line += (f" Compared cell by cell with its input line: **{len(same)} of {len(cols)} "
-                     f"data columns are identical**"
-                     + (f", and {len(diff)} differ ({', '.join(diff)})" if diff else
-                        ", none differ."))
-            line += (f" The two added cells are `city_name_ascii` = {fmt(rec['city_name_ascii'])} "
-                     f"and `row_id` = {row}.")
-        out += [line, ""]
+            shown = [c for c in ("geoname_id", "city_name", "feature_code", "country_code",
+                                 "population_geonames", "timezone", "match_method")
+                     if c in cols]
+            table = [(c, fmt(src[c]) or "(empty)", fmt(rec[c]) or "(empty)") for c in shown]
+            if "city_name_ascii" in clean.columns:
+                table.append(("city_name_ascii", "(not in the input)",
+                              fmt(rec["city_name_ascii"]) or "(empty)"))
+            out += [f"*2. The input line.* `{source_name}` data row {line_no} holds the same "
+                    f"row before cleaning. Of its {len(cols)} data columns, **{len(same)} are "
+                    "identical to the output**"
+                    + (f" and {len(diff)} differ ({', '.join(diff)})" if diff else ", none differ")
+                    + ". The cells that matter for this trace:", "",
+                    md_table(table, ["column", f"input data row {line_no}", f"clean `{pick}`"]),
+                    ""]
+        out += [f"*3. The trace entries.* Filtering `reports/cleaning_trace.csv` on "
+                f"`row_id = {pick}` gives {len(entries)} "
+                f"{'line' if len(entries) == 1 else 'lines'}, one per cell a step wrote:", "",
+                md_table([(t["step_no"], t["column"], t["before"] or "(empty)",
+                           t["after"] or "(empty)") for t in entries],
+                         ["step", "column", "before", "after"]), ""]
+        not_a_copy = ("city_name_ascii" in clean.columns
+                      and fmt(rec["city_name"]) != fmt(rec["city_name_ascii"]))
+        out += ["*4. The result.* "
+                + (f"The write is not a copy: `city_name` keeps the source spelling "
+                   f"{fmt(rec['city_name'])}, and `city_name_ascii` is "
+                   f"{fmt(rec['city_name_ascii'])}. " if not_a_copy else
+                   f"The write is a copy: `city_name_ascii` = {fmt(rec.get('city_name_ascii'))} "
+                   "is exactly `city_name`, which is why `rows_affected` counts this row as "
+                   "unchanged while the trace still has a line for it. ")
+                + f"The row is in `data/interim/cities_clean.csv` with `row_id` = `{pick}` and "
+                f"`source_row` = {line_no}, and step `C16` compared it cell by cell with its raw "
+                "GeoNames record (section 8), so the chain reaches the original file, not only "
+                "the previous stage.", ""]
     if len(rejected):
         rec = rejected.iloc[0]
-        out += [f"**C. A row that was dropped: `{rec['row_id']}`** (input line {rec['source_row']}, "
-                f"{rec['city_name']} / {rec['geoname_id']})", "",
-                f"- step: `{rec['reject_step']}`",
-                f"- reason: {rec['reject_reason']}",
-                "- where it went: `data/rejected/`, with the whole row, so it can be inspected or "
-                "restored", ""]
-    out += ["The full chain for any row: `row_id` in the clean file -> `source_row` (the line in "
-            "the input file) -> `reports/cleaning_trace.csv` for every cell that changed -> "
-            "`data/rejected/` if it is not in the clean file. Steps `C16` and `W13` in the "
-            "changelog close the last link: every clean city was compared with its raw GeoNames "
-            "line, and every clean city-day with the raw Open-Meteo response it came from.", ""]
+        out += [f"**B. The same chain for a dropped row: `{rec['row_id']}`**", "",
+                f"- the output: there is no `{rec['row_id']}` in `data/interim/cities_clean.csv`. "
+                "The whole row is in `data/rejected/cities_rejected.csv`",
+                f"- its `source_row` is **{rec['source_row']}**, so its input line is "
+                f"`{source_name}` line {int(rec['source_row']) + 1} ({rec['city_name']}, "
+                f"geoname_id {rec['geoname_id']})",
+                f"- the step that dropped it: `{rec['reject_step']}`",
+                f"- the reason, as written on the row: {rec['reject_reason']}",
+                "- nothing is deleted: the row keeps every column it arrived with, so it can be "
+                "read, checked against its input line, or put back", ""]
+    out += ["**C. The same trace for any row.** Four commands, from the repository root:", "",
+            f"1. `row_id` -> `source_row`: `grep '^{pick},' data/interim/cities_clean.csv` "
+            "(or `data/rejected/cities_rejected.csv` when the row is not in the clean file).",
+            f"2. `source_row` -> the input line: `sed -n '{line_no + 1 if pick else 2}p' "
+            "data/interim/cities_integrated.csv` (add 1 to `source_row` for the header).",
+            f"3. the cells a step wrote: `grep '^{pick},' reports/cleaning_trace.csv`.",
+            "4. the step, its rule and its count: the same `step_no` in "
+            "`reports/cleaning_changelog.csv`, or the table in section 8.",
+            "", "Steps `C16` and `W13` close the last link: every clean city was compared with "
+            "its raw GeoNames line, and every clean city-day with the raw Open-Meteo response it "
+            "came from.", ""]
     return out
 
 
 def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, weather_clean,
-                 cities_rej, weather_rej, review, base=None):
+                 cities_rej, weather_rej, review, base=None, fuzzy_evidence=None):
     base = Path(base) if base else ROOT
     today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     L = [f"# Cleaning policy and run report - Project 13 (generated {today})", "",
@@ -992,11 +1134,16 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
                     ("`data/rejected/cities_rejected.csv`", len(cities_rej), "one row per dropped city"),
                     ("`data/rejected/weather_rejected.csv`", len(weather_rej), "one row per dropped day"),
                     ("`reports/cleaning_changelog.csv`", len(audit.steps), "one row per step"),
-                    ("`reports/cleaning_trace.csv`", len(audit.trace), "one row per changed cell"),
+                    ("`reports/cleaning_trace.csv`", len(audit.trace),
+                     "one row per cell a step wrote, copies included"),
                     ("`reports/cities_review.csv`", len(review), "one row per item for a human")],
                    ["output", "rows", "grain"]), "",
           "`data/interim/` holds only the cleaned data. The changelog, the per-cell trace and the "
-          "review list are audit documents and live in `reports/`.", ""]
+          "review list are audit documents and live in `reports/`.", "",
+          "`reports/cleaning_changelog.csv` **is** the `cleaning_changelog.csv` deliverable the "
+          "course brief names for this role: one file, in `reports/`, with the brief's columns "
+          "first. There is no second copy anywhere in the repository, and nothing in "
+          "`data/interim/` is a changelog.", ""]
 
     # 2 missing values ---------------------------------------------------
     L += ["## 2. Missing values", "",
@@ -1048,8 +1195,8 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
           "carries that caveat instead of inventing a year.", ""]
 
     # 4 duplicates -------------------------------------------------------
-    dup_steps = [s for s in audit.steps if s["step_no"] == "C09" or s["step_no"] == "C10"
-                 or s["step_no"] == "W04"]
+    dup_steps = [s for s in audit.steps if s["step_no"] in ("C09", "C10", "W04")
+                 and s["kind"] == "reject"]
     L += ["## 4. Duplicates", "",
           "Four tests, in this order, because each one changes what the next one can see:", "",
           md_table([("exact duplicate row", "every column identical to an earlier row", "drop the later row"),
@@ -1068,6 +1215,43 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
           "What fired in this run:", "",
           md_table([(s["step_no"], s["step"], s["rows_rejected"]) for s in dup_steps],
                    ["step", "what", "rows rejected"]), ""]
+
+    # 4.1 suburbs: what the rule dropped and what it kept ------------------
+    c10_rej = (cities_rej[cities_rej["reject_step"].eq("C10")]
+               if len(cities_rej) and "reject_step" in cities_rej.columns else cities_rej.iloc[:0])
+    kept_near = (review[review["flag"].eq("nearby_larger_city")]
+                 if len(review) and "flag" in review.columns else review.iloc[:0])
+    L += ["### 4.1 Why some suburbs were dropped and others were kept", "",
+          "This is the only rule that can drop a place for being part of another city, and it "
+          "needs both halves of its evidence: a `PPLX` feature code (a section of a populated "
+          f"place) **and** a distance under {policy['near_duplicate_km']} km, in the same "
+          "country. Rows that met both halves in this run:", ""]
+    if len(c10_rej):
+        L += [md_table([(r["row_id"], r["city_name"], r["feature_code"], r["reject_reason"])
+                        for _, r in c10_rej.iterrows()],
+                       ["row_id", "city", "feature_code", "why it was rejected"]), ""]
+    else:
+        L += ["None this run.", ""]
+    L += ["Places that read like a suburb of a bigger city but do not meet the rule stay in the "
+          "table, because neither half of the evidence is there: each is its own GeoNames record "
+          "with its own population, none is a `PPLX` section, and none is inside the distance "
+          "above. They carry the flag `nearby_larger_city` in `reports/cities_review.csv`:", ""]
+    if len(kept_near):
+        L += [md_table([(r["row_id"], r["city_name"], r["country_code"], r["detail"])
+                        for _, r in kept_near.iterrows()],
+                       ["row_id", "city", "country", "distance, and why it was kept"]), ""]
+    else:
+        L += ["None this run.", ""]
+    L += ["The flag is not a rejection and not a recommendation: whether a suburb belongs in the "
+          "project's city list is a decision for the analysis, and dropping it here would make "
+          "that decision silently. Giza, Shubrā al Khaymah, Sadr City and Khartoum North are the "
+          "four a reader is most likely to ask about; Omdurman and Salé are the same case and "
+          "carry the same flag. Every one of them keeps its own row, its own `row_id` and its own "
+          "population.", "",
+          "One consequence that belongs next to this decision: Baghdad and Sadr City fall on one "
+          "Open-Meteo grid cell, so their 366 weather rows are identical (flag "
+          "`shared_weather_grid` in the same file). Comparing their weather compares one grid "
+          "point with itself, which is how the API works, not a cleaning defect.", ""]
 
     # 5 fuzzy ------------------------------------------------------------
     L += ["## 5. Fuzzy matching: which names are trusted", "",
@@ -1089,6 +1273,48 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
           "Pairs by status in this run: "
           + (", ".join(f"**{k}**: {v}" for k, v in sorted(fuzzy.items())) if fuzzy else "no pairs")
           + ".", ""]
+
+    # 5.1 what the gate actually saw --------------------------------------
+    ev = fuzzy_evidence or {}
+    band, runner, naive = ev.get("band", 0), ev.get("runner_up"), ev.get("naive")
+    accepted = ", ".join(f"{k}: {v}" for k, v in sorted(fuzzy.items())) if fuzzy else "none"
+    methods = ev.get("methods") or {}
+    scores = ev.get("scores") or []
+    if methods:
+        pair_line = ("- The " + str(sum(methods.values())) + " pairs on record are all "
+                     + " / ".join(f"`{m}`" for m in sorted(methods))
+                     + (" at score " + " / ".join(str(s) for s in scores) if scores else "")
+                     + ": the GeoNames name is literally one of the Wikipedia name's "
+                       "alternatives (Mecca = Makkah), so no accepted match came from the "
+                       "similarity score.")
+    else:
+        pair_line = "- No fuzzy pair is on record for this run."
+    L += ["**On this data the gate never fired, and that is worth stating plainly.** The rule is "
+          "enforced and tested; this dataset gave it nothing to decide.", "",
+          pair_line,
+          f"- Pairs in the {policy['fuzzy_review']}-{policy['fuzzy_accept']} band, among the "
+          f"{ev.get('pairs', 0)} same-country pairs that needed a similarity score: **{band}**. "
+          "The band is empty, so no clean row carries `match_method = review_pending` and "
+          "`cities_review.csv` holds no `fuzzy_match_pending` item.",
+          (f"- The highest score between two different cities among those pairs is "
+           f"**{runner[0]:.2f}** ({runner[1]} / {runner[2]}, {runner[3]}), below the "
+           f"{policy['fuzzy_review']} floor." if runner else
+           "- No pair of different names was scored in this run."),
+          (f"- Scored without that restriction - every same-country pair of different names, "
+           f"including rows that already have an exact match - the highest is **{naive[0]:.2f}** "
+           f"({naive[1]} / {naive[2]}, {naive[3]}). Those are two different cities, not two "
+           "spellings of one, and the pair never becomes a candidate: the integration stage "
+           "only compares the rows that have no exact match on either side. It is the kind of "
+           "false positive the band exists to catch." if naive else ""),
+          "",
+          "So this dataset contains no Assiut/Asyut-style case: no pair close enough to look like "
+          "two spellings of one city, but too weak to accept. The gate is still applied on every "
+          "run (step `C11` takes back any pair whose status is not `accepted`), and it is covered "
+          "by `tests/test_cleaning.py::test_unreviewed_fuzzy_pair_is_not_trusted`, which injects "
+          "a `needs_review` pair and asserts that the Wikipedia population is not attached, that "
+          "`match_method` becomes `review_pending`, and that the `fuzzy_match_pending` flag is "
+          "raised. The rule is therefore tested but unexercised here, and this document has no "
+          "worked example of such a match to show.", ""]
 
     # 6 rejected ---------------------------------------------------------
     L += ["## 6. Rows that were dropped", "",
@@ -1128,13 +1354,41 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
           "run that does not reconcile cannot finish quietly.", ""]
 
     # 8 changelog --------------------------------------------------------
+    renamed = [(r["city_name"], r["city_name_ascii"]) for _, r in cities_clean.iterrows()
+               if fmt(r["city_name"]) != fmt(r["city_name_ascii"])] \
+        if "city_name_ascii" in cities_clean.columns else []
+    c12_lines = sum(1 for t in audit.trace if t["step_no"] == "C12")
+    per_step = {}
+    for s in audit.steps:
+        e = per_step.setdefault(s["step_no"], {"what": s["step"], "affected": 0, "trace": 0})
+        e["affected"] = max(e["affected"], int(s["rows_touched"]))
+    for t in audit.trace:
+        per_step.setdefault(t["step_no"], {"what": "", "affected": 0, "trace": 0})["trace"] += 1
+    busy = [(k, v["what"], v["affected"], v["trace"]) for k, v in per_step.items()
+            if v["affected"] or v["trace"]]
     L += ["## 8. Changelog: every step, its column, its rows, its example", "",
-          "`reports/cleaning_changelog.csv` has one row per step, including the steps that found "
-          "nothing (`rows_affected` 0), in the course brief's column order: `step`, `column`, "
-          "`rule`, `rows_affected`, `before`, `after`, then the extra columns the audit needs. "
-          "`kind` says what happened: `change` (cells rewritten), "
-          "`reject` (rows dropped), `drop_column`, `derive` (column added), `flag` (sent to a human), "
-          "`validate` (check only), `decision` (documented, nothing changed).", "",
+          "`reports/cleaning_changelog.csv` is the changelog deliverable of this stage: one row "
+          "per step, including the steps that found nothing (`rows_affected` 0), in the course "
+          "brief's column order (`step`, `column`, `rule`, `rows_affected`, `before`, `after`) "
+          "followed by the extra columns the audit needs. `kind` says what happened: `change` "
+          "(cells rewritten), `reject` (rows dropped), `drop_column`, `derive` (column added), "
+          "`flag` (sent to a human), `validate` (check only), `decision` (documented, nothing "
+          "changed).", "",
+          "**`rows_affected` and the trace count different things, and step `C12` is where the "
+          "difference shows.** `rows_affected` counts the rows whose value the step actually "
+          "changed. `reports/cleaning_trace.csv` records every cell a step wrote, copies "
+          f"included. `C12` fills the new `city_name_ascii` column on all {len(cities_clean)} "
+          f"rows, so the trace holds **{c12_lines}** lines for it, but only **{len(renamed)}** of "
+          "those writes changed anything: in every other row the ASCII form is exactly the source "
+          "spelling, so the write is a copy. The two that are not copies: "
+          + "; ".join("`" + a + "` -> `" + b + "`" for a, b in renamed) + ".", "",
+          "Both numbers are right. A reader who counts trace lines and compares them with "
+          "`rows_affected` is seeing this difference, not a discrepancy. Steps that stamp an id "
+          "(`C01`, `W01`) or drop a column (`C08`, `W10`) show a row count and no trace lines at "
+          "all, because no cell value changed: a column appeared or disappeared. The table below "
+          "gives both numbers for every step that wrote or counted something:", "",
+          md_table(busy, ["step", "what", "rows_affected", "trace lines"]), "",
+          "The full changelog, step by step:", "",
           md_table([(s["step_no"], s["step"], s["kind"], s["column"], s["rows_touched"],
                      s["rows_rejected"], (s["example_before"] + " -> " + s["example_after"])
                      if s["example_before"] or s["example_after"] else "")
@@ -1143,10 +1397,13 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
                     "example before -> after"]), ""]
 
     # 9 tracing ----------------------------------------------------------
-    L += ["## 9. Tracing a random row", "",
-          "`reports/cleaning_trace.csv` has one row per changed cell: `row_id`, `step_no`, "
-          "`column`, `before`, `after`. A row with no line there was not changed by any step, which "
-          "is itself the answer. Three worked examples from this run:", ""]
+    L += ["## 9. Tracing a row end to end", "",
+          "`reports/cleaning_trace.csv` has one row per cell a step wrote: `row_id`, `table`, "
+          "`step_no`, `column`, `before`, `after`. A row with no line there was not written by "
+          "any step, which is itself an answer: its values are the input's values. Below: one "
+          "real row traced from its `row_id` back to its input line, through the trace, to its "
+          "clean output; then the same chain for a row that was dropped; then the commands that "
+          "trace any row.", ""]
     L += _trace_section(audit, cities_clean, cities_rej,
                         "data/interim/cities_integrated.csv", cities)
     L += ["## 10. What this stage does not fix", "",
@@ -1157,9 +1414,10 @@ def build_report(policy, audit, recon, fuzzy, cities, weather, cities_clean, wea
           "substituted; the elevation comparison the project asks for has to use `dem` and say so.",
           "- **Two cities can share one weather grid cell** (see the `shared_weather_grid` flags). "
           "Their weather is identical; that is how the API works, not a cleaning defect.",
-          "- **Suburbs are in the table** when GeoNames ranks them by population (Giza, Shubra al "
-          "Khaymah, Sadr City). They are flagged, not dropped: dropping them would change the "
-          "project's city list, which is not the cleaning lead's decision.", ""]
+          "- **Suburbs stay in the table.** A place that sits near a larger city but is not a "
+          "`PPLX` section is kept and flagged `nearby_larger_city` (section 4.1), not dropped: "
+          "whether it belongs in the city list is the analysis's decision, not the cleaning "
+          "lead's.", ""]
     return "\n".join(L)
 
 

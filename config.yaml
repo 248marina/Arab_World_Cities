@@ -39,6 +39,7 @@ cleaning:
   # Cleaning lead (stage 4). These override the defaults in src/cleaning.py.
   # Every one of them is explained in reports/cleaning_policy.md.
   near_duplicate_km: 2.0        # same country + closer than this + one row a PPLX section = one urban place
+  suburb_flag_km: 25.0          # a kept city this close to a larger same-country city is flagged, never rejected
   review_pop_ratio: [0.5, 2.0]  # Wikipedia / GeoNames population ratio outside this band goes to a human
   temperature_c: [-30.0, 55.0]  # physically possible daily temperature for this region
   precipitation_mm: [0.0, 300.0]
