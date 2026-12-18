@@ -6,6 +6,7 @@ paths:
   log: logs/pipeline.log
   reports: reports                          # audit documents (cleaning stage)
   changelog: reports/cleaning_changelog.csv # the cleaning changelog, per the course brief
+  processed: data/processed                 # analysis-ready tables (transformation stage)
 
 geonames:
   url: https://download.geonames.org/export/dump/cities15000.zip
@@ -48,3 +49,9 @@ cleaning:
   fuzzy_accept: 0.85            # inherited from the integration stage, restated here
   fuzzy_review: 0.60
   max_snapshot_age_months: 12   # a raw snapshot older than this is re-downloaded, not cleaned
+
+transformation:
+  # Dates and transformation lead (stage 5). These override the defaults in src/transformation.py.
+  reference_year: 2026            # city age is measured to this year
+  rainy_day_mm: 1.0               # a day with at least this much precipitation is a rainy day
+  precip_class_mm: [250, 500]     # annual precipitation: arid below the 1st value, semi-arid below the 2nd, else moist

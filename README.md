@@ -25,6 +25,7 @@ download; the scraper refuses to run with the `team_XX@university.edu` placehold
 Wikipedia is downloaded **once** into `data/raw/`; every later run reads the saved copy.
 Scraping stage alone: `python src/scraping.py` (`--parse-only` re-runs only the parsing from the saved snapshot).
 Cleaning stage alone: `python src/cleaning.py`; its tests: `python tests/test_cleaning.py`.
+Transformation stage alone: `python src/transformation.py`; its tests: `python tests/test_transformation.py`.
 
 ## 4. Row counts
 Wikipedia (scraping stage): 46 rows in the table, 46 kept in `data/interim/wikipedia_cities.csv`, 0 rejected
@@ -35,6 +36,11 @@ Cleaning stage: 40 city rows in, **38** kept in `data/interim/cities_clean.csv`,
 `data/interim/weather_clean.csv`, **732** rejected (`data/rejected/weather_rejected.csv`).
 40 = 38 + 2, 14,640 = 13,908 + 732, and 13,908 = 366 days x 38 cities. The full accounting, and the reason
 for every rejected row, is in `reports/cleaning_policy.md`.
+
+Transformation stage: 38 cities in, 38 out; 13,908 city-days in, 13,908 out (`data/processed/weather_daily_dates.csv`);
+38 cities x 12 months = **456** rows in `data/processed/climate_monthly.csv` (and 38 in `climate_monthly_wide.csv`).
+All 46 Wikipedia founding-date texts parse; 30 of the 38 cities have a founding date (the other 8 have no Wikipedia row).
+Nothing is dropped in this stage. Accounting: `reports/transformation_report.md`.
 
 ## 5. Key cleaning decisions
 Scraping and text part:
@@ -52,12 +58,22 @@ Cleaning part (every decision with its reason: `reports/cleaning_policy.md`):
 10. **A fuzzy name pair is trusted only above 0.85.** A pair between 0.60 and 0.85 keeps no Wikipedia population (`match_method = review_pending`) and is listed in `reports/cities_review.csv` for a human. On this data the gate never fired: all four pairs are alias matches at score 1.0 (Mecca/Makkah, Medina/Madinah, Fez/Fes, Basra/Basrah), none of the same-country pairs that needed a similarity score lands in the 0.6-0.85 band, and the highest of those scores 0.50 (Karbala/Basra). The rule is enforced on every run and covered by a test, but this dataset contains no Assiut/Asyut-style worked example; section 5 of `reports/cleaning_policy.md` shows exactly what the gate saw.
 11. **Every change is recorded twice**: `reports/cleaning_changelog.csv` (step, column, rule, rows affected, before/after example) and `reports/cleaning_trace.csv` (every cell a step wrote). `reports/cleaning_changelog.csv` is the changelog deliverable the role page names: there is one copy, in `reports/`, and no second one. The two counts differ on step C12 and both are right: `rows_affected` counts the cells whose value actually changed (2), while the trace records every row the step wrote (38, copies included). `data/interim/` holds only the cleaned data; the changelog and the review list are audit documents and live in `reports/`. Each output row carries a `row_id` and the `source_row` it came from, so any row can be traced back to its raw line; section 9 of `reports/cleaning_policy.md` works one row through the whole chain. Steps `C16` and `W13` verify the clean rows against the raw GeoNames file and the raw Open-Meteo responses.
 
+Dates and transformation part (details and the full parse table: `reports/transformation_report.md`):
+12. **Dates are parsed with an explicit format** (`%Y-%m-%d`); a bad date stops the run, it is never turned into a missing value. Added: `date`, `year`, `month`, `quarter`, `day_of_year`, `season` (meteorological, northern hemisphere).
+13. **Founding dates become signed years** (BCE negative, no year 0). A century, decade or range keeps `founding_year_min` / `founding_year_max`; `founding_year` is the middle, so it is an estimate whenever `founding_precision` is not `year`. `~`, "possibly", "outer estimate" and "or earlier" set `founding_approx`. No era word means CE. A city with no Wikipedia row keeps an empty founding date (nothing is imputed).
+14. **Time zones come from the IANA database**, not from the API: `utc_offset_jan_h`, `utc_offset_jul_h`, `utc_offset_changes`. The weather dates are already local time, so no date is shifted. The API stored offset 0 for the six Moroccan cities while IANA gives +1 in January; nothing is changed, it is listed in the report.
+15. **Monthly climate** is built from the daily rows: means are means of the daily values, `precip_total_mm` is a sum, a rainy day is at least 1 mm (`config.yaml`, `transformation:`). Every month has the right number of days (February 2024 = 29). The annual summary per city (`annual_temp_mean_c`, `annual_precip_mm`, `hottest_month`, `coldest_month`, `precip_class`) is in `cities_transformed.csv`.
+16. **Derived city columns**: `country_name`, `population_millions`, `pop_rank_geonames`, `size_class`. GeoNames and Wikipedia population are never used to fill each other.
+
 ## 6. Figures
 **TODO** (6 figures made by the pipeline, one finding each).
 
 ## 7. Limitations
 - The Wikipedia table gives one population number per city, with no year, no footnotes and no statement of city proper or metro in the population cells, so it is not directly comparable with GeoNames figures. The year and footnote parsing is implemented but found nothing to parse in this snapshot.
 - Some GeoNames cities are suburbs or districts with no row on the Wikipedia list (for example Giza, Sadr City, Shubra al Khaymah).
+- Founding dates are text in Wikipedia and often a century or a range (for example "7th century", "~8,000-10,000 BCE"); `founding_year` and `city_age_years` are the middle of that range, so they are only reliable to the precision in `founding_precision`.
+- The climate table covers one year (2024), a snapshot and not a climate normal; Baghdad and Sadr City share one weather grid cell, so their climate rows are identical.
+- Seasons are northern-hemisphere meteorological seasons for every city (Mogadishu is at 2 degrees N).
 - **TODO** limitations from the other parts.
 
 ## 8. Team roles
@@ -67,5 +83,5 @@ Cleaning part (every decision with its reason: `reports/cleaning_policy.md`):
 | 2 | API and integration lead | `src/API.py` (integration: **TODO**) |
 | 3 | Scraping and text lead | `src/scraping.py`, `src/text_features.py`, the `wikipedia:` section of `config.yaml` |
 | 4 | Cleaning lead | `src/cleaning.py`, `tests/test_cleaning.py`, `reports/cleaning_policy.md`, `reports/cleaning_changelog.csv` (the changelog deliverable), `reports/cleaning_trace.csv`, `reports/cities_review.csv`, the `cleaning:` section of `config.yaml` |
-| 5 | Dates and transformation lead | **TODO** |
+| 5 | Dates and transformation lead | `src/transformation.py`, `tests/test_transformation.py`, `reports/transformation_report.md`, the `transformation:` section of `config.yaml`, `data/processed/` |
 | 6 | Validation and publishing lead | **TODO** |
