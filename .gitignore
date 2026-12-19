@@ -1,0 +1,15 @@
+# Python temporary files and virtual environments: never commit these
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor / system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local scheduler output
+logs/cron.out

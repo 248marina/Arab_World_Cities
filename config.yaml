@@ -55,3 +55,32 @@ transformation:
   reference_year: 2026            # city age is measured to this year
   rainy_day_mm: 1.0               # a day with at least this much precipitation is a rainy day
   precip_class_mm: [250, 500]     # annual precipitation: arid below the 1st value, semi-arid below the 2nd, else moist
+
+validation:
+  # Validation and publishing lead (stage 6). Read by src/validation.py and src/pipeline.py.
+  report: reports/validation_report.md
+  data_dictionary: reports/data_dictionary.md
+  expected_cities: 38              # cities kept by the cleaning stage
+  expected_months: 12
+  expected_days_per_city: 366      # 2024 is a leap year
+  expected_rejected_cities: 2      # 40 in = 38 kept + 2 rejected
+  expected_rejected_weather_rows: 732
+  allowed_country_codes: [DZ, BH, KM, DJ, EG, IQ, JO, KW, LB, LY, MR, MA, OM, PS, QA, SA, SO, SD, SY, TN, AE, YE]
+  not_null_columns:                # columns that may never be empty in cities_transformed.csv
+    [row_id, geoname_id, city_name, country_code, country_name, latitude, longitude, timezone,
+     population_geonames, pop_rank_geonames, size_class, annual_temp_mean_c, annual_precip_mm, precip_class]
+  final_tables:                    # the published data: file -> the tables the README must describe
+    - data/processed/cities_transformed.csv
+    - data/processed/climate_monthly.csv
+    - data/processed/climate_monthly_wide.csv
+    - data/processed/weather_daily_dates.csv
+    - data/processed/founding_dates_parsed.csv
+
+pipeline:
+  offline: true                    # default: never download; read the saved raw snapshot (use --online to allow it)
+  stages: [ingestion, weather, scraping, profiling, integration, cleaning, transformation, validation, figures]
+
+schedule:
+  cron: "0 3 1 * *"                # 03:00 UTC on the 1st of every month (see schedule.md)
+  max_attempts: 3                  # retries of the whole run
+  retry_wait_minutes: 15
