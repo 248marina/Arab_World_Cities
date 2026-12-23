@@ -133,7 +133,7 @@ The correlation between elevation and yearly temperature is -0.23; the highest c
 
 ## 8. Team roles
 | # | Name | Role | Main files |
-|---|---|---|
+|---|---|---|---|
 | 1 | Sama | Files and profiling | `ingestion.py`, `profiling.py` |
 | 2 | Marina | API and integration | `API.py`, `integration.py` |
 | 3 | Ali | Scraping and text | `scraping.py`, `text_features.py` |
