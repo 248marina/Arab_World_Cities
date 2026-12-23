@@ -135,8 +135,8 @@ def run(cfg=None):
         logging.info("figure %s | finding: %s", name, finding)
         notes += [f"## {name}", "", f"![{name}](figures/{name}.png)", "", finding, ""]
     (ROOT / "reports" / "visualization_notes.md").write_text("\n".join(notes), encoding="utf-8")
-    for old in ("fig04_monthly_temperature_heatmap.png", "fig05_temperature_vs_precipitation.png"):
-        (fig_dir / old).unlink(missing_ok=True)
+    for old in ("fig04_monthly_temperature_heatmap.png", "fig05_temperature_vs_precipitation.png",
+                "fig01_missing_before_cleaning.png", "fig02_population_before_cleaning.png"):        (fig_dir / old).unlink(missing_ok=True)
     logging.info("figures | wrote 6 figures and visualization_notes.md")
 
 

@@ -1,4 +1,4 @@
-# Cleaning policy and run report - Project 13 (generated 2026-12-23 23:27 UTC)
+# Cleaning policy and run report - Project 13 (generated 2026-12-23 23:53 UTC)
 
 Written by `src/cleaning.py`. The policy below is the code: the same constants decide what the stage does, and every number in this file comes from the last run.
 

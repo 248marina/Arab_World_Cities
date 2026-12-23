@@ -216,30 +216,6 @@ def wikipedia_profile(cfg, geo):
     return out
 
 
-# ---------------------------------------------------------------- 4) figures
-def make_figures(df, miss, fig_dir):
-    fig_dir.mkdir(parents=True, exist_ok=True)
-
-    # Figure 1: share of missing values per column (BEFORE cleaning)
-    ax = miss.sort_values().plot.barh(figsize=(8, 6), color="#4C72B0")
-    ax.set_title("Share of missing values per column - before cleaning (GeoNames)")
-    ax.set_xlabel("Missing values (% of rows)")
-    ax.set_ylabel("Column")
-    ax.figure.tight_layout()
-    ax.figure.savefig(fig_dir / "fig01_missing_before_cleaning.png", dpi=150)
-    ax.figure.clf()
-
-    # Figure 2: population before cleaning (zeros kept, shown at log10(0+1) = 0)
-    s = np.log10(df["population"].dropna() + 1)
-    ax = s.plot.hist(bins=30, figsize=(8, 5), color="#55A868", edgecolor="white")
-    ax.set_title("Population before cleaning (GeoNames, zeros kept)")
-    ax.set_xlabel("log10(population + 1), persons")
-    ax.set_ylabel("Number of cities")
-    ax.figure.tight_layout()
-    ax.figure.savefig(fig_dir / "fig02_population_before_cleaning.png", dpi=150)
-    ax.figure.clf()
-
-
 # ------------------------------------------------------------------ 5) report
 def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather, same_names, wiki=None):
     n = len(df)
@@ -268,8 +244,7 @@ def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather, sam
 
     L += ["## 4. Missing values", "",
           "Empty text counts as missing. Population `0` is **not** counted here: it is reported in section 6.", "",
-          md_table(miss.rename_axis("column").reset_index(name="missing_%")), "",
-          "![Missing before cleaning](figures/fig01_missing_before_cleaning.png)", ""]
+          md_table(miss.rename_axis("column").reset_index(name="missing_%")), ""]
 
     L += ["## 5. Duplicates", "", md_table(pd.DataFrame(list(dups.items()), columns=["check", "rows"])), ""]
     if len(same_names):
@@ -277,8 +252,7 @@ def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather, sam
               "with the same name, or one city twice?", "", md_table(same_names), ""]
 
     L += ["## 6. Ranges and suspicious values", "",
-          md_table(pd.DataFrame(list(rng.items()), columns=["check", "value"])), "",
-          "![Population before cleaning](figures/fig02_population_before_cleaning.png)", ""]
+          md_table(pd.DataFrame(list(rng.items()), columns=["check", "value"])), ""]
 
     L += ["## 7. Open-Meteo raw files", ""]
     if weather is None:
@@ -376,7 +350,6 @@ def run(config_path=None):
     interim.mkdir(parents=True, exist_ok=True)
     miss.rename("missing_pct").to_csv(interim / "missing_before.csv")  # reused for the "after" figure
 
-    make_figures(df, miss, ROOT / "reports" / "figures")
     report = build_report(cfg, check, enc, enc["lines"], df, miss,
                           duplicates_summary(df), ranges_summary(df), weather_profile(cfg),
                           same_name_rows(df), wikipedia_profile(cfg, df))
