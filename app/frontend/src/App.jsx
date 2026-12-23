@@ -56,7 +56,7 @@ function ErrorCard({ message, onRetry }) {
           إعادة المحاولة
         </button>
         <span className="error-card__hint">
-          تأكد إن <code>uvicorn main:app</code> شغال في <code>app/backend</code> وإن <code>data/final</code> موجود.
+          تأكد إن <code>uvicorn main:app</code> شغال في <code>app/backend</code> وإن <code>data/processed</code> موجود.
         </span>
       </div>
     </section>
@@ -172,7 +172,7 @@ export function App() {
       <footer className="footer">
         <span>
           المصادر: GeoNames · Open-Meteo · Wikipedia — تُقرأ الجداول من{" "}
-          <code>data/final</code> عند كل طلب.
+          <code>data/processed</code> عند كل طلب.
         </span>
         <span className="footer__note">مشروع 13 · تحليل بيانات</span>
       </footer>

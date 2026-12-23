@@ -1,4 +1,4 @@
-# Data Quality Report - Project 13 (generated 2026-12-23)
+# Data Quality Report - Project 13 (generated 2026-12-19)
 
 Profiling of the raw data **before any cleaning**. Every number comes from the code (`src/profiling.py`).
 

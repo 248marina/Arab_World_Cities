@@ -1,6 +1,6 @@
 # Transformation report (dates and transformation stage)
 
-Generated (UTC): 2026-12-23 18:22
+Generated (UTC): 2026-12-19 19:28
 
 ## 1. Row accounting
 
@@ -91,7 +91,7 @@ The offset the API stored on the first day differs from the IANA offset for thes
 
 ## 5. Monthly climate
 
-One row per city x month in `data/final/climate_monthly.csv`:
+One row per city x month in `data/processed/climate_monthly.csv`:
 
 | column | meaning |
 |---|---|

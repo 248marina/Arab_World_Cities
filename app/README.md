@@ -1,7 +1,7 @@
 # واجهة مدن العالم العربي
 
 واجهة ويب لمشروع **Arab World Cities**: خريطة للـ 38 مدينة، ومقارنة بين المدن، وجدول كامل بالترتيب والتصدير.
-الواجهة **بتقرا الجداول من `data/final` وقت كل طلب** — مفيش أرقام مكتوبة جوه الكود، فأي تعديل في الـ CSV يظهر على طول.
+الواجهة **بتقرا الجداول من `data/processed` وقت كل طلب** — مفيش أرقام مكتوبة جوه الكود، فأي تعديل في الـ CSV يظهر على طول.
 
 - الخادم: FastAPI + uvicorn + pandas.
 - الواجهة: Vite + React (من غير أي مكتبة خرائط أو رسوم — الخريطة والرسوم مرسومة SVG بخط اليد).
@@ -22,8 +22,8 @@
 
 ```
 Arab_World_Cities-main/
-├── data/final/cities_transformed.csv
-├── data/final/climate_monthly.csv
+├── data/processed/cities_transformed.csv
+├── data/processed/climate_monthly.csv
 └── app/
     ├── backend/
     └── frontend/
@@ -72,9 +72,9 @@ uvicorn main:app --port 8000
 
 بعد الـ build، الـ FastAPI بيقدّم الواجهة بنفسه على <http://127.0.0.1:8000>.
 
-## 5. لو ظهرت رسالة إن `data/final` مش موجود
+## 5. لو ظهرت رسالة إن `data/processed` مش موجود
 
-الخادم بيدور على `data/final` من مكانه لأعلى لحد ما يلاقيه. لو مش لاقيه بيطبع رسالة فيها كل المسارات اللي دوّر فيها. الحلّين:
+الخادم بيدور على `data/processed` من مكانه لأعلى لحد ما يلاقيه. لو مش لاقيه بيطبع رسالة فيها كل المسارات اللي دوّر فيها. الحلّين:
 
 1. اتأكد إن `app/` جوّه جذر المشروع (جنب `data/`).
 2. أو حدّد المكان بنفسك:
@@ -88,7 +88,7 @@ uvicorn main:app --reload
 AWC_DATA_DIR=/path/to/Arab_World_Cities-main uvicorn main:app --reload
 ```
 
-ولو `data/final` نفسه فاضي، شغّل الـ pipeline الأول من جذر المشروع: `python src/pipeline.py`.
+ولو `data/processed` نفسه فاضي، شغّل الـ pipeline الأول من جذر المشروع: `python src/pipeline.py`.
 
 ## 6. الصفحات
 
@@ -102,7 +102,7 @@ AWC_DATA_DIR=/path/to/Arab_World_Cities-main uvicorn main:app --reload
 
 | Endpoint | بيرجّع |
 |---|---|
-| `GET /api/health` | حالة الخادم + مكان `data/final` + عدد الصفوف |
+| `GET /api/health` | حالة الخادم + مكان `data/processed` + عدد الصفوف |
 | `GET /api/cities` | كل المدن (38 صف، كل الأعمدة) |
 | `GET /api/cities/{geoname_id}` | مدينة واحدة |
 | `GET /api/cities/{geoname_id}/monthly` | الـ 12 شهر بتاعة المدينة |

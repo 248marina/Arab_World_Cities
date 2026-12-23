@@ -1,10 +1,10 @@
 # Validation report
 
-Generated (UTC): 2026-12-23 18:22
+Generated (UTC): 2026-12-19 19:28
 
 **Result: 12/12 checks passed - ALL PASSED**
 
-Checks run on the final tables in `data/final/` and on the files they came from. Thresholds come from `config.yaml` (`validation:` and `cleaning:`).
+Checks run on the final tables in `data/processed/` and on the files they came from. Thresholds come from `config.yaml` (`validation:` and `cleaning:`).
 
 | # | check | result |
 |---|---|---|

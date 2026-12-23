@@ -19,9 +19,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ingestion import ROOT, load_config, setup_logging  # noqa: E402
 
-CITIES = "data/final/cities_transformed.csv"
-MONTHLY = "data/final/climate_monthly.csv"
-DAILY = "data/final/weather_daily_dates.csv"
+CITIES = "data/processed/cities_transformed.csv"
+MONTHLY = "data/processed/climate_monthly.csv"
+DAILY = "data/processed/weather_daily_dates.csv"
 
 
 def _read(rel):
@@ -47,7 +47,7 @@ def check_unique_keys(cfg, v):
 
 
 def check_row_counts(cfg, v):
-    c, m, w, d = _read(CITIES), _read(MONTHLY), _read("data/final/climate_monthly_wide.csv"), _read(DAILY)
+    c, m, w, d = _read(CITIES), _read(MONTHLY), _read("data/processed/climate_monthly_wide.csv"), _read(DAILY)
     n, mo, days = v["expected_cities"], v["expected_months"], v["expected_days_per_city"]
     got = {"cities": len(c), "monthly": len(m), "wide": len(w), "daily": len(d)}
     exp = {"cities": n, "monthly": n * mo, "wide": n, "daily": n * days}
@@ -272,31 +272,10 @@ CHECKS = [
 ]
 
 
-# ------------------------------------------------------- published dictionary
-def write_dictionary_csv(v):
-    """Write data/final/data_dictionary.csv from the tables in reports/data_dictionary.md."""
-    text = (ROOT / v["data_dictionary"]).read_text(encoding="utf-8")
-    header, rows = None, []
-    for rel in v["final_tables"]:
-        name = Path(rel).name
-        section = re.search(r"## `" + re.escape(name) + r"`[^\n]*\n", text)
-        if not section:
-            continue                              # reported by data_dictionary_complete
-        head = next(x for x in text[section.end():].splitlines() if x.startswith("|"))
-        header = header or ["file"] + [x.strip() for x in head.strip().strip("|").split("|")]
-        for r in _table_after(text, re.escape(section.group(0))):
-            rows.append([name] + [x.replace("`", "") for x in r])
-    with open(ROOT / "data/final/data_dictionary.csv", "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.writer(f)
-        w.writerow(header)
-        w.writerows(rows)
-
-
 # --------------------------------------------------------------------- report
 def run(cfg=None):
     cfg = cfg or load_config()
     v = cfg["validation"]
-    write_dictionary_csv(v)
     results = []
     for key, title, fn in CHECKS:
         try:
@@ -310,7 +289,7 @@ def run(cfg=None):
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
     L = ["# Validation report", "", f"Generated (UTC): {stamp}", "",
          f"**Result: {passed}/{len(results)} checks passed" + (" - ALL PASSED**" if passed == len(results) else " - FAILED**"),
-         "", "Checks run on the final tables in `data/final/` and on the files they came from. "
+         "", "Checks run on the final tables in `data/processed/` and on the files they came from. "
          "Thresholds come from `config.yaml` (`validation:` and `cleaning:`).", "",
          "| # | check | result |", "|---|---|---|"]
     for i, (key, title, ok, _, _) in enumerate(results, 1):

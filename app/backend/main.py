@@ -2,14 +2,14 @@
 
 Serves the two analysis-ready tables of the project:
 
-    data/final/cities_transformed.csv
-    data/final/climate_monthly.csv
+    data/processed/cities_transformed.csv
+    data/processed/climate_monthly.csv
 
 The files are read on every request (with a small mtime cache), so editing the
 CSV files is enough to refresh the interface - nothing is baked into the code.
 
 The data folder is located by walking up from this file until a
-``data/final`` folder that holds both tables is found.  That keeps the app
+``data/processed`` folder that holds both tables is found.  That keeps the app
 working no matter how deep the app folder sits inside the repository.
 """
 
@@ -36,20 +36,20 @@ FRONTEND_DIST = BACKEND_DIR.parent / "frontend" / "dist"
 
 
 # --------------------------------------------------------------------------- #
-# Locating data/final
+# Locating data/processed
 # --------------------------------------------------------------------------- #
 def _search_paths() -> list[Path]:
-    """Every place we are willing to look for data/final, in order."""
+    """Every place we are willing to look for data/processed, in order."""
     paths: list[Path] = []
 
     override = os.environ.get("AWC_DATA_DIR")
     if override:
         candidate = Path(override).expanduser().resolve()
-        paths.append(candidate if candidate.name == "final" else candidate / "data" / "final")
+        paths.append(candidate if candidate.name == "processed" else candidate / "data" / "processed")
 
     # app/backend/main.py -> app/backend -> app -> <repo root> -> ...
     for parent in Path(__file__).resolve().parents:
-        paths.append(parent / "data" / "final")
+        paths.append(parent / "data" / "processed")
 
     seen, unique = set(), []
     for path in paths:
@@ -72,7 +72,7 @@ DATA_DIR, SEARCHED_PATHS = _locate_data()
 DATA_ERROR = None
 if DATA_DIR is None:
     lines = [
-        "Cannot find data/final with cities_transformed.csv and climate_monthly.csv.",
+        "Cannot find data/processed with cities_transformed.csv and climate_monthly.csv.",
         "",
         "Looked in:",
         *(f"  - {path}" for path in SEARCHED_PATHS),
@@ -82,7 +82,7 @@ if DATA_DIR is None:
         "  2. Point the backend at the right place:",
         "       AWC_DATA_DIR=/full/path/to/Arab_World_Cities-main uvicorn main:app --reload",
         "",
-        "Run `python src/pipeline.py` in the project root first if data/final is empty.",
+        "Run `python src/pipeline.py` in the project root first if data/processed is empty.",
     ]
     DATA_ERROR = "\n".join(lines)
     print("\n" + "=" * 78 + "\n" + DATA_ERROR + "\n" + "=" * 78 + "\n", file=sys.stderr)
