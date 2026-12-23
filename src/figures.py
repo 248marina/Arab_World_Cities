@@ -80,8 +80,8 @@ def run(cfg=None):
     cfg = cfg or load_config()
     fig_dir = ROOT / "reports" / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
-    cities = pd.read_csv(ROOT / "data/processed/cities_transformed.csv")
-    monthly = pd.read_csv(ROOT / "data/processed/climate_monthly.csv")
+    cities = pd.read_csv(ROOT / "data/final/cities_transformed.csv")
+    monthly = pd.read_csv(ROOT / "data/final/climate_monthly.csv")
     fig03_top_cities(cities, fig_dir / "fig03_top_cities_population.png")
     fig04_monthly_heatmap(monthly, cities, fig_dir / "fig04_monthly_temperature_heatmap.png")
     fig05_temp_vs_rain(cities, fig_dir / "fig05_temperature_vs_precipitation.png")

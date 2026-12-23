@@ -6,7 +6,7 @@ paths:
   log: logs/pipeline.log
   reports: reports                          # audit documents (cleaning stage)
   changelog: reports/cleaning_changelog.csv # the cleaning changelog, per the course brief
-  processed: data/processed                 # analysis-ready tables (transformation stage)
+  processed: data/final                 # analysis-ready tables (transformation stage)
 
 geonames:
   url: https://download.geonames.org/export/dump/cities15000.zip
@@ -70,11 +70,11 @@ validation:
     [row_id, geoname_id, city_name, country_code, country_name, latitude, longitude, timezone,
      population_geonames, pop_rank_geonames, size_class, annual_temp_mean_c, annual_precip_mm, precip_class]
   final_tables:                    # the published data: file -> the tables the README must describe
-    - data/processed/cities_transformed.csv
-    - data/processed/climate_monthly.csv
-    - data/processed/climate_monthly_wide.csv
-    - data/processed/weather_daily_dates.csv
-    - data/processed/founding_dates_parsed.csv
+    - data/final/cities_transformed.csv
+    - data/final/climate_monthly.csv
+    - data/final/climate_monthly_wide.csv
+    - data/final/weather_daily_dates.csv
+    - data/final/founding_dates_parsed.csv
 
 pipeline:
   offline: true                    # default: never download; read the saved raw snapshot (use --online to allow it)

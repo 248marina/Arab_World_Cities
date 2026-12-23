@@ -48,8 +48,8 @@ Cleaning stage: 40 city rows in, **38** kept in `data/interim/cities_clean.csv`,
 40 = 38 + 2, 14,640 = 13,908 + 732, and 13,908 = 366 days x 38 cities. The full accounting, and the reason
 for every rejected row, is in `reports/cleaning_policy.md`.
 
-Transformation stage: 38 cities in, 38 out; 13,908 city-days in, 13,908 out (`data/processed/weather_daily_dates.csv`);
-38 cities x 12 months = **456** rows in `data/processed/climate_monthly.csv` (and 38 in `climate_monthly_wide.csv`).
+Transformation stage: 38 cities in, 38 out; 13,908 city-days in, 13,908 out (`data/final/weather_daily_dates.csv`);
+38 cities x 12 months = **456** rows in `data/final/climate_monthly.csv` (and 38 in `climate_monthly_wide.csv`).
 All 46 Wikipedia founding-date texts parse; 30 of the 38 cities have a founding date (the other 8 have no Wikipedia row).
 Nothing is dropped in this stage. Accounting: `reports/transformation_report.md`.
 
@@ -77,16 +77,16 @@ Dates and transformation part (details and the full parse table: `reports/transf
 16. **Derived city columns**: `country_name`, `population_millions`, `pop_rank_geonames`, `size_class`. GeoNames and Wikipedia population are never used to fill each other.
 
 ## 6. Final tables and figures
-Final tables (`data/processed/`). Every column is described in `reports/data_dictionary.md`. The validation stage fails if
+Final tables (`data/final/`). Every column is described in `reports/data_dictionary.md` (CSV copy: `data/final/data_dictionary.csv`). The validation stage fails if
 a number in this table differs from the real file.
 
 | file | rows | columns | what it holds |
 |---|---|---|---|
-| data/processed/cities_transformed.csv | 38 | 37 | one row per city: population, time zone, founding date, annual climate |
-| data/processed/climate_monthly.csv | 456 | 14 | one row per city and month (38 x 12) |
-| data/processed/climate_monthly_wide.csv | 38 | 15 | monthly mean temperature, 12 month columns |
-| data/processed/weather_daily_dates.csv | 13908 | 27 | one row per city and day (38 x 366) with date parts |
-| data/processed/founding_dates_parsed.csv | 46 | 11 | Wikipedia founding texts parsed into years |
+| data/final/cities_transformed.csv | 38 | 37 | one row per city: population, time zone, founding date, annual climate |
+| data/final/climate_monthly.csv | 456 | 14 | one row per city and month (38 x 12) |
+| data/final/climate_monthly_wide.csv | 38 | 15 | monthly mean temperature, 12 month columns |
+| data/final/weather_daily_dates.csv | 13908 | 27 | one row per city and day (38 x 366) with date parts |
+| data/final/founding_dates_parsed.csv | 46 | 11 | Wikipedia founding texts parsed into years |
 
 Figures (`reports/figures/`, six, made by the pipeline; one finding each):
 1. `fig01_missing_before_cleaning.png`: `admin4_code` and `cc2` are empty in (almost) every GeoNames row and `elevation` in 98.5% of the 1,620 GeoNames rows, so they carry little or no information.
@@ -114,5 +114,5 @@ Figures (`reports/figures/`, six, made by the pipeline; one finding each):
 | 2 | API and integration lead | `src/API.py`, `src/integration.py`, `reports/integration_report.md` |
 | 3 | Scraping and text lead | `src/scraping.py`, `src/text_features.py`, the `wikipedia:` section of `config.yaml` |
 | 4 | Cleaning lead | `src/cleaning.py`, `tests/test_cleaning.py`, `reports/cleaning_policy.md`, `reports/cleaning_changelog.csv` (the changelog deliverable), `reports/cleaning_trace.csv`, `reports/cities_review.csv`, the `cleaning:` section of `config.yaml` |
-| 5 | Dates and transformation lead | `src/transformation.py`, `tests/test_transformation.py`, `reports/transformation_report.md`, the `transformation:` section of `config.yaml`, `data/processed/` |
+| 5 | Dates and transformation lead | `src/transformation.py`, `tests/test_transformation.py`, `reports/transformation_report.md`, the `transformation:` section of `config.yaml`, `data/final/` |
 | 6 | Validation and publishing lead | `src/pipeline.py`, `src/validation.py`, `src/figures.py`, `reports/validation_report.md`, `reports/data_dictionary.md`, `schedule.md`, `logs/pipeline.log`, the `validation:`, `pipeline:` and `schedule:` sections of `config.yaml`, this README |

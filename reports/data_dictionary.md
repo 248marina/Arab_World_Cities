@@ -1,6 +1,6 @@
 # Data dictionary
 
-Describes every column of the final tables in `data/processed/`. The validation stage (`src/validation.py`, check `data_dictionary_complete`) fails if a column is missing here or described here but absent from the file. `Missing` is the number of empty cells; an empty cell means the source did not give the value (nothing is imputed).
+Describes every column of the final tables in `data/final/`. The validation stage (`src/validation.py`, check `data_dictionary_complete`) fails if a column is missing here or described here but absent from the file. `Missing` is the number of empty cells; an empty cell means the source did not give the value (nothing is imputed).
 
 ## `cities_transformed.csv` (38 rows x 37 columns)
 

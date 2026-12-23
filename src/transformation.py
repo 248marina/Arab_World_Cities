@@ -2,11 +2,11 @@
 
 Reads the cleaned tables and produces the analysis-ready tables:
 
-  data/processed/cities_transformed.csv      one row per city (38)
-  data/processed/climate_monthly.csv         one row per city x month (38 x 12)
-  data/processed/climate_monthly_wide.csv    one row per city, 12 mean-temperature columns
-  data/processed/weather_daily_dates.csv     daily rows (13,908) with date parts added
-  data/processed/founding_dates_parsed.csv   every Wikipedia founding date, parsed
+  data/final/cities_transformed.csv      one row per city (38)
+  data/final/climate_monthly.csv         one row per city x month (38 x 12)
+  data/final/climate_monthly_wide.csv    one row per city, 12 mean-temperature columns
+  data/final/weather_daily_dates.csv     daily rows (13,908) with date parts added
+  data/final/founding_dates_parsed.csv   every Wikipedia founding date, parsed
   reports/transformation_report.md           decisions, row accounting, parse table
 
 Run:  python src/transformation.py
@@ -244,7 +244,7 @@ def run(config_path=None, root=None):
         t["size_class_bins"][-1] = float("inf")
     t["weather_year"] = int(str(cfg["weather"]["start_date"])[:4])
     interim = base / cfg["paths"]["interim"]
-    processed = base / cfg["paths"].get("processed", "data/processed")
+    processed = base / cfg["paths"].get("processed", "data/final")
     reports = base / cfg["paths"].get("reports", "reports")
     processed.mkdir(parents=True, exist_ok=True)
     reports.mkdir(parents=True, exist_ok=True)
@@ -342,7 +342,7 @@ def build_report(t, acct, founding, cities, offset_mismatch, monthly):
     else:
         L += ["The API offset on the first day equals the IANA offset for all cities.", ""]
     L += ["## 5. Monthly climate", "",
-          "One row per city x month in `data/processed/climate_monthly.csv`:", "",
+          "One row per city x month in `data/final/climate_monthly.csv`:", "",
           "| column | meaning |", "|---|---|",
           "| `temp_mean_c` | mean of the daily mean temperatures |",
           "| `tmax_mean_c` / `tmin_mean_c` | mean of the daily max / min |",

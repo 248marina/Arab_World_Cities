@@ -1,6 +1,6 @@
 # Integration report
 
-Generated (UTC): 2026-12-19 19:28
+Generated (UTC): 2026-12-23 18:22
 
 Sources joined: GeoNames cities (base table), Wikipedia city table, Open-Meteo daily weather.
 

@@ -1,0 +1,47 @@
+wiki_rank,city_wiki,founding_raw,founding_year_min,founding_year_max,founding_year,founding_precision,founding_approx,founding_era,founding_parse_status,city_age_years
+1,Cairo,968 CE,968,968,968,year,False,CE,ok,1058
+2,Baghdad,762 CE,762,762,762,year,False,CE,ok,1264
+3,Riyadh,1746 CE,1746,1746,1746,year,False,CE,ok,280
+4,Khartoum,1824 CE,1824,1824,1824,year,False,CE,ok,202
+5,Dubai,1833 CE,1833,1833,1833,year,False,CE,ok,193
+6,Alexandria,332 BCE,-332,-332,-332,year,False,BCE,ok,2357
+7,Amman,7250 BCE,-7250,-7250,-7250,year,False,BCE,ok,9275
+8,Kuwait City,1613 CE,1613,1613,1613,year,False,CE,ok,413
+9,Casablanca,7th century,601,700,650,century,False,CE,ok,1376
+10,Algiers,944 CE,944,944,944,year,False,CE,ok,1082
+11,Damascus,"~8,000–10,000 BCE",-10000,-8000,-9000,range,True,BCE,ok,11025
+12,Jeddah,522 BCE,-522,-522,-522,year,False,BCE,ok,2547
+13,Sanaa,~500 BCE (possibly earlier),-500,-500,-500,year,True,BCE,ok,2525
+14,Dammam,1923,1923,1923,1923,year,False,CE,ok,103
+15,Tunis,814 BCE,-814,-814,-814,year,False,BCE,ok,2839
+16,Mecca,2nd century CE,101,200,150,century,False,CE,ok,1876
+17,Doha,1823 CE,1823,1823,1823,year,False,CE,ok,203
+18,Mogadishu,10th Century,901,1000,950,century,False,CE,ok,1076
+19,Rabat,10th century,901,1000,950,century,False,CE,ok,1076
+20,Aleppo,"~5,000 BCE",-5000,-5000,-5000,year,True,BCE,ok,7025
+21,Gaza City,15th century BC,-1500,-1401,-1451,century,False,BCE,ok,3476
+22,Beirut,~3000 BCE (outer estimate),-3000,-3000,-3000,year,True,BCE,ok,5025
+23,Abu Dhabi,1761 CE,1761,1761,1761,year,False,CE,ok,265
+24,Tripoli,7th century BC,-700,-601,-651,century,False,BCE,ok,2676
+25,Basra,636 AD,636,636,636,year,False,CE,ok,1390
+26,Muscat,550 BCE,-550,-550,-550,year,False,BCE,ok,2575
+27,Oran,AD 944,944,944,944,year,False,CE,ok,1082
+28,Manama,1345 or earlier,1345,1345,1345,year,True,CE,ok,681
+29,Mosul,~700 BCE,-700,-700,-700,year,True,BCE,ok,2725
+30,Medina,9th century BC,-900,-801,-851,century,False,BCE,ok,2876
+31,Nouakchott,1903,1903,1903,1903,year,False,CE,ok,123
+32,Tangier,10th century BCE,-1000,-901,-951,century,False,BCE,ok,2976
+33,Hargeisa,1860,1860,1860,1860,year,False,CE,ok,166
+34,Fez,789,789,789,789,year,False,CE,ok,1237
+35,Agadir,12th century,1101,1200,1150,century,False,CE,ok,876
+36,Taiz,first half of the 12th century CE,1101,1150,1125,half-century,False,CE,ok,901
+37,Erbil,~2300 BCE,-2300,-2300,-2300,year,True,BCE,ok,4325
+38,Sousse,800–909,800,909,854,range,False,CE,ok,1172
+39,Kirkuk,2335 BC,-2335,-2335,-2335,year,False,BCE,ok,4360
+40,Marrakesh,1070,1070,1070,1070,year,False,CE,ok,956
+41,Irbid,"~3,200 BCE (possibly earlier)",-3200,-3200,-3200,year,True,BCE,ok,5225
+42,Hofuf,1871,1871,1871,1871,year,False,CE,ok,155
+43,Najaf,791 AD,791,791,791,year,False,CE,ok,1235
+44,Al Ain,985 CE,985,985,985,year,False,CE,ok,1041
+45,Khamis Mushait,1760s,1760,1769,1764,decade,False,CE,ok,262
+46,Aden,8th century BC,-800,-701,-751,century,False,BCE,ok,2776
