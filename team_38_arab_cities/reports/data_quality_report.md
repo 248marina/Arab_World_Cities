@@ -105,6 +105,8 @@ Empty text counts as missing. Population `0` is **not** counted here: it is repo
 | timezone | 0.0 |
 | modification_date | 0.0 |
 
+![Missing values, before and after cleaning](figures/fig01_missing_before_and_after_cleaning.png)
+
 ## 5. Duplicates
 
 | check | rows |
@@ -139,6 +141,8 @@ Rows that share the same name and country. Review them: two different cities wit
 | latitude outside -90..90 | 0 |
 | longitude outside -180..180 | 0 |
 | outside Arab-world box (flag only) | 0 |
+
+![Population, before and after cleaning](figures/fig02_population_before_and_after_cleaning.png)
 
 ## 7. Open-Meteo raw files
 

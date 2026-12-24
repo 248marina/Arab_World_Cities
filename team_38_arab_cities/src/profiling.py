@@ -244,7 +244,8 @@ def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather, sam
 
     L += ["## 4. Missing values", "",
           "Empty text counts as missing. Population `0` is **not** counted here: it is reported in section 6.", "",
-          md_table(miss.rename_axis("column").reset_index(name="missing_%")), ""]
+          md_table(miss.rename_axis("column").reset_index(name="missing_%")), "",
+          "![Missing values, before and after cleaning](figures/fig01_missing_before_and_after_cleaning.png)", ""]
 
     L += ["## 5. Duplicates", "", md_table(pd.DataFrame(list(dups.items()), columns=["check", "rows"])), ""]
     if len(same_names):
@@ -252,7 +253,8 @@ def build_report(cfg, check, enc, n_raw_lines, df, miss, dups, rng, weather, sam
               "with the same name, or one city twice?", "", md_table(same_names), ""]
 
     L += ["## 6. Ranges and suspicious values", "",
-          md_table(pd.DataFrame(list(rng.items()), columns=["check", "value"])), ""]
+          md_table(pd.DataFrame(list(rng.items()), columns=["check", "value"])), "",
+          "![Population, before and after cleaning](figures/fig02_population_before_and_after_cleaning.png)", ""]
 
     L += ["## 7. Open-Meteo raw files", ""]
     if weather is None:

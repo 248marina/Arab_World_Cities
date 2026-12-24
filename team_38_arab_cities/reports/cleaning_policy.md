@@ -1,4 +1,4 @@
-# Cleaning policy and run report - Project 13 (generated 2026-12-23 23:53 UTC)
+# Cleaning policy and run report - Project 13 (generated 2026-12-24 00:16 UTC)
 
 Written by `src/cleaning.py`. The policy below is the code: the same constants decide what the stage does, and every number in this file comes from the last run.
 
@@ -79,7 +79,7 @@ Missing values left in the clean files (measured, not estimated):
 
 The rule this stage enforces: **the raw snapshot must be at most 12 months (365 days) old**, and every weather row must fall inside the configured weather year. A value that is older than that is not cleaned, it is re-downloaded.
 
-- GeoNames snapshot: `2026-12-02T23:57:49Z` in `data/raw/MANIFEST.csv`, **20 days old at this run** -> acceptable.
+- GeoNames snapshot: `2026-12-02T23:57:49Z` in `data/raw/MANIFEST.csv`, **21 days old at this run** -> acceptable.
 
 Two things that are deliberately **not** freshness tests:
 

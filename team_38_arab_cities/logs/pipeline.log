@@ -3564,3 +3564,279 @@ Wikipedia only                      20                      16
 2026-12-23 23:53:22,863 | INFO | --- stage figures: OK (1.1 s)
 2026-12-23 23:53:22,898 | INFO | Raw guard: 42 files, none changed
 2026-12-23 23:53:22,899 | INFO | === pipeline end | OK | 14.7 s
+2026-12-24 00:16:09,669 | INFO | === pipeline start | mode=offline | stages=['ingestion', 'weather', 'scraping', 'profiling', 'integration', 'cleaning', 'transformation', 'validation', 'figures']
+2026-12-24 00:16:09,713 | INFO | --- stage ingestion: start
+2026-12-24 00:16:09,721 | INFO | Using existing raw snapshot cities15000_20261202.zip (offline mode)
+2026-12-24 00:16:10,164 | INFO | GeoNames: 34256 raw rows -> 1620 rows in 22 Arab League countries
+2026-12-24 00:16:10,174 | INFO | Selected 40 cities (hand-off table for the API lead)
+2026-12-24 00:16:10,175 | INFO | --- stage ingestion: OK (0.5 s)
+2026-12-24 00:16:10,176 | INFO | --- stage weather: start
+2026-12-24 00:16:10,191 | INFO | Weather: all 40 city files are saved in data/raw/weather (nothing to download)
+2026-12-24 00:16:10,191 | INFO | --- stage weather: OK (0.0 s)
+2026-12-24 00:16:10,192 | INFO | --- stage scraping: start
+2026-12-24 00:16:10,340 | INFO | CACHE HIT: using wikipedia_arab_cities_2026-12-06.html (no request sent to https://en.wikipedia.org/wiki/List_of_largest_cities_in_the_Arab_world)
+2026-12-24 00:16:10,340 | INFO | parsing snapshot wikipedia_arab_cities_2026-12-06.html
+2026-12-24 00:16:10,415 | INFO | table found: 46 rows, columns mapped: {'rank': 0, 'country': 1, 'city': 2, 'population': 3, 'founding': 4, 'image': 5}
+2026-12-24 00:16:10,453 | INFO | rows: raw=46, kept=46, rejected=0 | population parse status: {'ok': 46} | with year: 0 | with footnotes: 0
+2026-12-24 00:16:10,453 | INFO | wrote C:\Users\Marina Achraf\team_cities\team_38_arab_cities\data\interim\wikipedia_cities.csv and C:\Users\Marina Achraf\team_cities\team_38_arab_cities\data\rejected\wikipedia_parse_rejected.csv
+2026-12-24 00:16:10,453 | INFO | --- stage scraping: OK (0.3 s)
+2026-12-24 00:16:10,454 | INFO | --- stage profiling: start
+2026-12-24 00:16:10,714 | INFO | Using existing raw snapshot cities15000_20261202.zip (offline mode)
+2026-12-24 00:16:11,135 | INFO | GeoNames: 34256 raw rows -> 1620 rows in 22 Arab League countries
+2026-12-24 00:16:11,191 | INFO | Manifest check: 42 files, 0 hash mismatches
+2026-12-24 00:16:11,301 | INFO | Wrote C:\Users\Marina Achraf\team_cities\team_38_arab_cities\reports\data_quality_report.md
+2026-12-24 00:16:11,301 | INFO | --- stage profiling: OK (0.8 s)
+2026-12-24 00:16:11,302 | INFO | --- stage integration: start
+2026-12-24 00:16:11,418 | INFO | cities (40, 19)
+2026-12-24 00:16:11,419 | INFO | missing values:
+cc2            40
+admin1_code     1
+admin2_code    25
+admin3_code    37
+admin4_code    40
+elevation      40
+dtype: int64
+2026-12-24 00:16:11,420 | INFO | wiki (46, 18)
+2026-12-24 00:16:11,421 | INFO | missing values:
+pop_year         46
+pop_scope        46
+pop_footnotes    46
+pop_keywords     46
+dtype: int64
+2026-12-24 00:16:11,422 | INFO | weather (14640, 12)
+2026-12-24 00:16:11,422 | INFO | missing values:
+Series([], dtype: int64)
+2026-12-24 00:16:11,423 | INFO | geonameid duplicated: 0
+2026-12-24 00:16:11,424 | INFO | rows per city: [366]
+2026-12-24 00:16:11,427 | INFO | cities | duplicated (country+key): 0 | missing key: 0
+2026-12-24 00:16:11,428 | INFO | wiki | duplicated (country+key): 0 | missing key: 0
+2026-12-24 00:16:11,445 | INFO | 60 {'both': 26, 'right_only': 20, 'left_only': 14}
+2026-12-24 00:16:11,447 | INFO | 
+   country_code           city_key
+3            AE            sharjah
+9            EG               giza
+10           EG  shubra al khaymah
+13           IQ             basrah
+15           IQ            karbala
+17           IQ  mawsil al jadidah
+20           IQ          sadr city
+25           LB        ra s bayrut
+29           MA                fes
+33           MA               sale
+43           SA            madinah
+44           SA             makkah
+49           SD     khartoum north
+50           SD           omdurman
+2026-12-24 00:16:11,457 | INFO | 
+   country_code        city_key
+1            AE             ain
+4            BH          manama
+6            DZ            oran
+12           IQ           basra
+19           IQ           najaf
+22           JO           irbid
+23           KW     kuwait city
+27           MA          agadir
+30           MA             fez
+36           OM          muscat
+37           PS       gaza city
+38           QA            doha
+40           SA           hofuf
+42           SA  khamis mushait
+45           SA           mecca
+46           SA          medina
+51           SO        hargeisa
+55           TN          sousse
+56           TN           tunis
+59           YE            taiz
+2026-12-24 00:16:11,465 | INFO | 
+    geoname_id          city_name         ascii_name  ... pop_parse_status     founding_raw      _merge
+0     292968.0          Abu Dhabi          Abu Dhabi  ...               ok          1761 CE        both
+1          NaN                NaN                NaN  ...               ok           985 CE  right_only
+2     292223.0              Dubai              Dubai  ...               ok          1833 CE        both
+3     292672.0            Sharjah            Sharjah  ...              NaN              NaN   left_only
+4          NaN                NaN                NaN  ...               ok  1345 or earlier  right_only
+5    2507480.0            Algiers            Algiers  ...               ok           944 CE        both
+6          NaN                NaN                NaN  ...               ok           AD 944  right_only
+7     361058.0         Alexandria         Alexandria  ...               ok          332 BCE        both
+8     360630.0              Cairo              Cairo  ...               ok           968 CE        both
+9     360995.0               Giza               Giza  ...              NaN              NaN   left_only
+10    349076.0  Shubrā al Khaymah  Shubra al Khaymah  ...              NaN              NaN   left_only
+11     98182.0            Baghdad            Baghdad  ...               ok           762 CE        both
+12         NaN                NaN                NaN  ...               ok           636 AD  right_only
+13     99532.0             Basrah             Basrah  ...              NaN              NaN   left_only
+14     95446.0              Erbil              Erbil  ...               ok        ~2300 BCE        both
+
+[15 rows x 37 columns]
+2026-12-24 00:16:11,522 | INFO | exact matched : 26
+2026-12-24 00:16:11,522 | INFO | GeoNames only : 14
+2026-12-24 00:16:11,522 | INFO | Wikipedia only: 20
+2026-12-24 00:16:11,551 | INFO | 21 candidate pairs
+2026-12-24 00:16:11,551 | INFO | 
+    geoname_id         geonames_name  wiki_rank       wiki_name country_code      method  score
+3       104515                Makkah         16           Mecca           SA       alias   1.00
+10      109223               Madinah         30          Medina           SA       alias   1.00
+17     2548885                   Fes         34             Fez           MA       alias   1.00
+7        99532                Basrah         25           Basra           IQ       alias   1.00
+13       94824               Karbala         25           Basra           IQ  similarity   0.50
+8        99532                Basrah         43           Najaf           IQ  similarity   0.36
+14       94824               Karbala         43           Najaf           IQ  similarity   0.33
+9       109223               Madinah         16           Mecca           SA  similarity   0.33
+4       104515                Makkah         30          Medina           SA  similarity   0.33
+19     2537763                  Sale         34             Fez           MA  similarity   0.29
+15     7802746             Sadr City         25           Basra           IQ  similarity   0.29
+12      109223               Madinah         45  Khamis Mushait           SA  similarity   0.29
+0        99071  Al Mawsil al Jadidah         25           Basra           IQ  similarity   0.27
+1        99071  Al Mawsil al Jadidah         43           Najaf           IQ  similarity   0.27
+2       292672               Sharjah         44          Al Ain           AE  similarity   0.20
+6       104515                Makkah         45  Khamis Mushait           SA  similarity   0.20
+20     2537763                  Sale         35          Agadir           MA  similarity   0.20
+5       104515                Makkah         42           Hofuf           SA  similarity   0.18
+11      109223               Madinah         42           Hofuf           SA  similarity   0.17
+16     7802746             Sadr City         43           Najaf           IQ  similarity   0.14
+18     2548885                   Fes         35          Agadir           MA  similarity   0.00
+2026-12-24 00:16:11,565 | INFO | 
+   geoname_id geonames_name  wiki_rank wiki_name country_code method  score    status
+0      104515        Makkah         16     Mecca           SA  alias    1.0  accepted
+1      109223       Madinah         30    Medina           SA  alias    1.0  accepted
+2     2548885           Fes         34       Fez           MA  alias    1.0  accepted
+3       99532        Basrah         25     Basra           IQ  alias    1.0  accepted
+2026-12-24 00:16:11,578 | INFO | {'accepted': 4}
+2026-12-24 00:16:11,581 | INFO | 30 linked cities
+2026-12-24 00:16:11,582 | INFO | {'exact': 26, 'alias': 4}
+2026-12-24 00:16:11,583 | INFO | 
+   geoname_id  wiki_rank method  score
+0      292968         23  exact    1.0
+1      292223          5  exact    1.0
+2     2507480         10  exact    1.0
+3      361058          6  exact    1.0
+4      360630          1  exact    1.0
+5       98182          2  exact    1.0
+6       95446         37  exact    1.0
+7       94787         39  exact    1.0
+8       99072         29  exact    1.0
+9      250441          7  exact    1.0
+2026-12-24 00:16:11,600 | INFO | master rows: 40
+2026-12-24 00:16:11,601 | INFO | with Wikipedia match: 30
+2026-12-24 00:16:11,602 | INFO | 
+   geoname_id   city_name  ascii_name  ...   city_wiki  population_wiki  pop_ratio
+0      360630       Cairo       Cairo  ...       Cairo       23200000.0       2.41
+1       98182     Baghdad     Baghdad  ...     Baghdad        8000000.0       1.11
+2      361058  Alexandria  Alexandria  ...  Alexandria        6350000.0       1.21
+3      105343      Jeddah      Jeddah  ...      Jeddah        4000000.0       0.85
+4      360995        Giza        Giza  ...         NaN              NaN        NaN
+5      108410      Riyadh      Riyadh  ...      Riyadh        7900000.0       1.88
+6      292223       Dubai       Dubai  ...       Dubai        6650000.0       1.75
+7     2553604  Casablanca  Casablanca  ...  Casablanca        4500000.0       1.23
+8       53654   Mogadishu   Mogadishu  ...   Mogadishu        2325000.0       0.90
+9     2507480     Algiers     Algiers  ...     Algiers        4400000.0       1.86
+
+[10 rows x 26 columns]
+2026-12-24 00:16:11,653 | INFO | city_day rows: 14640
+2026-12-24 00:16:11,656 | INFO | cities with weather: 40 of 40
+2026-12-24 00:16:11,657 | INFO | 
+       geoname_id city_name country_code  ...       api_timezone  api_timezone_abbreviation  api_elevation
+0          360630     Cairo           EG  ...       Africa/Cairo                      GMT+2           28.0
+1          360630     Cairo           EG  ...       Africa/Cairo                      GMT+2           28.0
+2          360630     Cairo           EG  ...       Africa/Cairo                      GMT+2           28.0
+3          360630     Cairo           EG  ...       Africa/Cairo                      GMT+2           28.0
+4          360630     Cairo           EG  ...       Africa/Cairo                      GMT+2           28.0
+...           ...       ...          ...  ...                ...                        ...            ...
+14635     2537763      Salé           MA  ...  Africa/Casablanca                        GMT           30.0
+14636     2537763      Salé           MA  ...  Africa/Casablanca                        GMT           30.0
+14637     2537763      Salé           MA  ...  Africa/Casablanca                        GMT           30.0
+14638     2537763      Salé           MA  ...  Africa/Casablanca                        GMT           30.0
+14639     2537763      Salé           MA  ...  Africa/Casablanca                        GMT           30.0
+
+[14640 rows x 21 columns]
+2026-12-24 00:16:11,696 | INFO | 
+                        Exact key only  Exact + accepted fuzzy
+Matched (both sources)              26                      30
+GeoNames only                       14                      10
+Wikipedia only                      20                      16
+2026-12-24 00:16:11,704 | INFO | GeoNames cities without Wikipedia row: 10
+2026-12-24 00:16:11,704 | INFO | 
+   country_code            ascii_name  population
+4            EG                  Giza     4367343
+11           IQ  Al Mawsil al Jadidah     2065597
+15           SD              Omdurman     1849659
+17           AE               Sharjah     1800000
+28           LB           Ra's Bayrut     1251739
+29           EG     Shubra al Khaymah     1240289
+30           IQ               Karbala     1218732
+31           IQ             Sadr City     1211849
+37           SD        Khartoum North     1012211
+39           MA                  Sale      972299
+2026-12-24 00:16:11,711 | INFO | Wikipedia cities without GeoNames city: 16
+2026-12-24 00:16:11,712 | INFO | 
+   country_code       city_wiki  population_wiki
+7            KW     Kuwait City          4825000
+14           TN           Tunis          2775000
+16           QA            Doha          2700000
+20           PS       Gaza City          1990000
+25           OM          Muscat          1700000
+26           DZ            Oran          1670000
+27           BH          Manama          1580000
+32           SO        Hargeisa          1401000
+34           MA          Agadir          1300000
+35           YE            Taiz          1276000
+37           TN          Sousse          1200000
+40           JO           Irbid          1090000
+41           SA           Hofuf          1070000
+42           IQ           Najaf          1070000
+43           AE          Al Ain          1060000
+44           SA  Khamis Mushait          1050000
+2026-12-24 00:16:11,724 | INFO | matched cities: 30 | median ratio (wiki / geonames): 1.2650000000000001
+2026-12-24 00:16:11,724 | INFO | cities where the two differ by more than 2x: 5
+2026-12-24 00:16:11,725 | INFO | 
+   city_name country_code  population_geonames  population_wiki  pop_ratio
+0      Cairo           EG              9606916       23200000.0       2.41
+12  Khartoum           SD              1974647        7400000.0       3.75
+22  Damascus           SY              1569394        4050000.0       2.58
+26     Amman           JO              1275857        6300000.0       4.94
+27    Dammam           SA              1252523        3000000.0       2.40
+2026-12-24 00:16:11,848 | INFO | saved to C:\Users\Marina Achraf\team_cities\team_38_arab_cities\data\interim
+2026-12-24 00:16:11,858 | INFO | report written to C:\Users\Marina Achraf\team_cities\team_38_arab_cities\reports\integration_report.md
+2026-12-24 00:16:11,858 | INFO | 61 lines | merges: 4 | checks passed: 5/5
+2026-12-24 00:16:11,861 | INFO | --- stage integration: OK (0.6 s)
+2026-12-24 00:16:11,862 | INFO | --- stage cleaning: start
+2026-12-24 00:16:12,016 | INFO | cleaning: 40 city rows, 14640 city-day rows, 4 fuzzy pairs
+2026-12-24 00:16:21,306 | INFO | cities: 40 in = 38 clean + 2 rejected -> cities_clean.csv
+2026-12-24 00:16:21,306 | INFO | weather: 14640 in = 13908 clean + 732 rejected -> weather_clean.csv
+2026-12-24 00:16:22,706 | INFO | cleaning done: 82 steps, 38 cells written, report in reports/cleaning_policy.md
+2026-12-24 00:16:22,707 | INFO | --- stage cleaning: OK (10.8 s)
+2026-12-24 00:16:22,708 | INFO | --- stage transformation: start
+2026-12-24 00:16:22,772 | INFO | transformation input | cities (38, 27) | weather (13908, 21) | wikipedia (46, 18)
+2026-12-24 00:16:22,861 | INFO | accounting | cities in / out: 38 / 38
+2026-12-24 00:16:22,862 | INFO | accounting | daily rows in / out: 13908 / 13908
+2026-12-24 00:16:22,862 | INFO | accounting | monthly rows: 456 / 456
+2026-12-24 00:16:22,862 | INFO | accounting | wide rows: 38 / 38
+2026-12-24 00:16:22,862 | INFO | accounting | wikipedia rows in / parsed: 46 / 46
+2026-12-24 00:16:23,005 | INFO | transformation done | C:\Users\Marina Achraf\team_cities\team_38_arab_cities\data\final
+2026-12-24 00:16:23,006 | INFO | --- stage transformation: OK (0.3 s)
+2026-12-24 00:16:23,007 | INFO | --- stage validation: start
+2026-12-24 00:16:23,024 | INFO | validation | unique_keys                | PASS | duplicated geoname_id: 0, duplicated row_id: 0, duplicated country+city: 0 (of 38 cities)
+2026-12-24 00:16:23,092 | INFO | validation | row_counts                 | PASS | rows found vs expected: cities 38/38, monthly 456/456, wide 38/38, daily 13908/13908
+2026-12-24 00:16:23,228 | INFO | validation | reconciliation             | PASS | cities 40 = kept 38 + rejected 2: ok; city-days 14640 = kept 13908 + rejected 732: ok; rejected cities = 2: ok; rejected city-days = 732: ok; transformation keeps every city (38 -> 38): ok; transforma
+2026-12-24 00:16:23,233 | INFO | validation | population_valid           | PASS | population_geonames must be > 0 on every city; population_wiki > 0 or empty (0 means unknown and must be empty); zeros found: 0; bad rows: 0
+2026-12-24 00:16:23,239 | INFO | validation | coordinates_countries      | PASS | latitude in [-90,90], longitude in [-180,180], country in the 22 Arab League codes; bad rows: 0
+2026-12-24 00:16:23,285 | INFO | validation | weather_ranges             | PASS | temperature in [-30.0,55.0] C, precipitation in [0.0,300.0] mm, min <= max; bad city-days: 0 of 13908
+2026-12-24 00:16:23,335 | INFO | validation | calendar_complete          | PASS | every city has 12 months (bad: 0); days per month match the 2024 calendar (bad rows: 0; Feb = 29); duplicate city-dates: 0; cities without 366 distinct days: 0
+2026-12-24 00:16:23,384 | INFO | validation | no_missing_key_columns     | PASS | 14 key columns of cities_transformed have no missing value (missing: none, absent columns: none); other final tables: {'climate_monthly': 0, 'weather_daily (weather columns)': 0}. Empty founding/Wikip
+2026-12-24 00:16:23,390 | INFO | validation | wikipedia_not_mixed        | PASS | cities with a Wikipedia row: 30, without: 8; rows where population_wiki is filled without a Wikipedia match or the reverse: 0; rows where population_wiki equals population_geonames (a sign of filling 
+2026-12-24 00:16:23,422 | INFO | validation | raw_untouched              | PASS | 42 manifest entries re-hashed, problems: none; raw files on disk: 42
+2026-12-24 00:16:23,490 | INFO | validation | readme_matches_data        | PASS | 5 final tables compared with the README; problems: none
+2026-12-24 00:16:23,549 | INFO | validation | data_dictionary_complete   | PASS | 5 tables checked; problems: none
+2026-12-24 00:16:23,551 | INFO | validation | 12/12 checks passed | report: C:\Users\Marina Achraf\team_cities\team_38_arab_cities\reports\validation_report.md
+2026-12-24 00:16:23,551 | INFO | --- stage validation: OK (0.5 s)
+2026-12-24 00:16:23,552 | INFO | --- stage figures: start
+2026-12-24 00:16:24,048 | INFO | figure fig01_missing_before_and_after_cleaning | finding: Columns with missing values went from 12 before cleaning to 10 after; 2 columns were dropped. Nothing was imputed.
+2026-12-24 00:16:24,115 | INFO | figure fig02_population_before_and_after_cleaning | finding: Median population is 1.63 M before cleaning (40 cities) and 1.63 M after (38 cities).
+2026-12-24 00:16:24,231 | INFO | figure fig03_merge_matched_vs_one_side | finding: 30 cities matched in both sources; 10 are only in GeoNames and 16 only in Wikipedia.
+2026-12-24 00:16:24,357 | INFO | figure fig04_top_cities_population | finding: Cairo is the largest city (9.61 M); the top three hold 22.1 M people.
+2026-12-24 00:16:24,480 | INFO | figure fig05_monthly_temperature_6cities | finding: Among the 6 largest cities, Baghdad has the highest monthly mean (39.1 C); Baghdad has the widest range between its coldest and hottest month.
+2026-12-24 00:16:24,589 | INFO | figure fig06_elevation_vs_temperature | finding: The correlation between elevation and yearly temperature is -0.23; the highest city is Sanaa (2253 m, 19.1 C).
+2026-12-24 00:16:24,591 | INFO | figures | wrote 6 figures and visualization_notes.md
+2026-12-24 00:16:24,591 | INFO | --- stage figures: OK (1.0 s)
+2026-12-24 00:16:24,627 | INFO | Raw guard: 42 files, none changed
+2026-12-24 00:16:24,627 | INFO | === pipeline end | OK | 15.0 s
